@@ -15,6 +15,7 @@ export const ADMIN_NAV = [
   { key: 'mgmt-tasks', path: '/admin/operations/tasks', icon: 'ti-checkbox', label: 'משימות' },
   { key: 'mgmt-meetings', path: '/admin/operations/meetings', icon: 'ti-calendar-event', label: 'ישיבות' },
   { key: 'camps', path: '/admin/camps', icon: 'ti-tent', label: 'קייטנות' },
+  { key: 'camp-admissions', path: '/admin/camp-admissions', icon: 'ti-clipboard-check', label: 'מיונים לקייטנות' },
 ];
 
 export const adminSidebarStyles = `
@@ -24,12 +25,12 @@ export const adminSidebarStyles = `
   .sidebar { width: 72px; background: #080f1e; border-left: 1px solid #1a2a4a; display: flex; flex-direction: column; align-items: center; padding: 16px 0; gap: 8px; position: sticky; top: 0; height: 100vh; flex-shrink: 0; z-index: 10; overflow-y: auto; scrollbar-width: none; }
   .sidebar::-webkit-scrollbar { display: none; }
   .sidebar-logo { width: 42px; height: 42px; border-radius: 50%; border: 2px solid #00c8ff; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; position: relative; font-family: 'Orbitron', monospace; font-size: 10px; font-weight: 700; color: #00c8ff; background: linear-gradient(135deg, #1a6fff, #00c8ff); }
-  .nav-btn { width: 48px; height: 48px; border-radius: 10px; border: none; background: transparent; color: #4a6080; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: all 0.2s; font-size: 10px; position: relative; }
+  .nav-btn { width: 48px; min-height: 48px; height: auto; padding: 6px 2px; border-radius: 10px; border: none; background: transparent; color: #4a6080; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: all 0.2s; font-size: 10px; position: relative; }
   .nav-btn i { font-size: 20px; }
   .nav-btn:hover { background: #0d1a30; color: #00c8ff; }
   .nav-btn.active { background: linear-gradient(135deg, #0a1f3d, #0d2a50); color: #00c8ff; border: 1px solid #1a4a80; }
   .nav-btn.active::before { content: ''; position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 20px; background: #00c8ff; border-radius: 2px 0 0 2px; }
-  .nav-label { font-size: 9px; font-family: 'Rajdhani', sans-serif; line-height: 1.1; text-align: center; }
+  .nav-label { font-size: 9px; font-family: 'Rajdhani', sans-serif; line-height: 1.15; text-align: center; max-width: 58px; white-space: normal; }
   .nav-spacer { flex: 1; }
   .nav-btn.logout-btn { margin-top: auto; color: #ff6b7a; border: 1px solid rgba(255, 90, 90, 0.2); background: rgba(80, 20, 25, 0.2); }
   .nav-btn.logout-btn:hover { background: rgba(120, 30, 40, 0.35); color: #ff8a96; border-color: rgba(255, 120, 120, 0.45); }

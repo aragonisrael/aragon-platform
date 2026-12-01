@@ -36,6 +36,7 @@ import AdminInstructors from './pages/admin/AdminInstructors';
 import AdminStudentsManagement from './pages/admin/AdminStudentsManagement';
 // 🔥 הייבוא הנכון של העמוד החדש לעולם האדמין
 import AdminCampsManagement from './pages/admin/AdminCampsManagement';
+import AdminCampAdmissions from './pages/admin/AdminCampAdmissions';
 import AdminTrialLeads from './pages/admin/AdminTrialLeads';
 import AdminRecruitment from './pages/admin/AdminRecruitment';
 import UnicornHome from './pages/unicorn/UnicornHome';
@@ -173,6 +174,7 @@ export default function App() {
         <Route path="/admin/students" element={<ProtectedRoute allowedRoles={['admin']}><AdminStudentsManagement /></ProtectedRoute>} />
         {/* 🔥 הנתב החדש והנכון בתוך חבילת האדמינים! */}
         <Route path="/admin/camps" element={<ProtectedRoute allowedRoles={['admin']}><AdminCampsManagement /></ProtectedRoute>} />
+        <Route path="/admin/camp-admissions" element={<ProtectedRoute allowedRoles={['admin']}><AdminCampAdmissions /></ProtectedRoute>} />
         <Route path="/admin/trials" element={<ProtectedRoute allowedRoles={['admin']}><AdminTrialLeads /></ProtectedRoute>} />
         <Route path="/admin/recruitment" element={<ProtectedRoute allowedRoles={['admin']}><AdminRecruitment /></ProtectedRoute>} />
 
