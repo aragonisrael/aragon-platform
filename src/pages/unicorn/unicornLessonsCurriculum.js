@@ -49,6 +49,7 @@ export const UNICORN_LESSONS = [
     number: '7–8',
     title: 'עיצוב מוצר בתלת-ממד · מהפרומפט למוצר',
     fileName: 'unicorn7and8.pdf',
+    cacheKey: '20261203',
   },
   {
     id: 'lesson-9',
@@ -58,5 +59,5 @@ export const UNICORN_LESSONS = [
   },
 ].map((lesson) => ({
   ...lesson,
-  pdfUrl: getUnicornLessonPdfUrl(lesson.fileName),
+  pdfUrl: getUnicornLessonPdfUrl(lesson.fileName, lesson.cacheKey),
 }));
