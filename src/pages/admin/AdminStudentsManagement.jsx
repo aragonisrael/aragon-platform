@@ -246,6 +246,36 @@ export default function AdminStudentsManagement() {
     triggerToast('הסיסמה אופסה ל-12345678');
   };
 
+  const handleDeleteStudent = async (student) => {
+    const label = student.full_name || student.username || 'התלמיד';
+    if (!window.confirm(`למחוק לחלוטין את ${label} מבסיס הנתונים? פעולה זו סופית ולא ניתנת לביטול.`)) {
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('users')
+      .delete()
+      .eq('id', student.id)
+      .eq('role', 'student')
+      .select('id');
+
+    if (error) {
+      triggerToast(`מחיקת תלמיד נכשלה: ${error.message}`, true);
+      return;
+    }
+    if (!data?.length) {
+      triggerToast('המחיקה לא בוצעה — אין הרשאה או שהתלמיד כבר לא קיים', true);
+      return;
+    }
+
+    if (selectedStudent?.id === student.id) {
+      setSelectedStudent(null);
+      setEditStudent(null);
+    }
+    await fetchData();
+    triggerToast(`${label} נמחק בהצלחה`);
+  };
+
   const handleOpenEdit = (student) => {
     setSelectedStudent(student);
     setEditStudent({
@@ -287,6 +317,8 @@ export default function AdminStudentsManagement() {
         .students-actions { display: flex; gap: 6px; justify-content: flex-start; }
         .students-btn { border: 1px solid #1a2a4a; border-radius: 7px; background: #060b18; color: #c0d8f0; padding: 5px 8px; cursor: pointer; font-size: 12px; }
         .students-btn:hover { border-color: #00c8ff66; color: #00c8ff; }
+        .students-btn.danger { color: #ff8a96; border-color: #ff8a9644; }
+        .students-btn.danger:hover { border-color: #ff8a96; color: #ffb3bb; background: #2a0a13; }
         .students-modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 1000; }
         .students-modal { width: min(560px, 94vw); background: #070e1c; border: 1px solid #1a4a80; border-radius: 14px; padding: 18px; }
         .students-row { display: flex; gap: 10px; }
@@ -394,6 +426,7 @@ export default function AdminStudentsManagement() {
                         <div className="students-actions">
                           <button className="students-btn" type="button" onClick={() => handleOpenEdit(student)}>עריכה</button>
                           <button className="students-btn" type="button" onClick={() => handleResetPassword(student.id)}>איפוס סיסמה</button>
+                          <button className="students-btn danger" type="button" onClick={() => handleDeleteStudent(student)}>מחק</button>
                         </div>
                       </td>
                     </tr>

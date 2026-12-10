@@ -18,10 +18,12 @@ export default function InstructorHome() {
   const [instructorName, setInstructorName] = useState('ARAGON SYSTEM');
   const [ilsBalance, setIlsBalance] = useState(0);
   const [stats, setStats] = useState({ groupsCount: 0, studentsCount: 0, average: 0 });
-  const [myGroups, setMyGroups] = useState([]);
+  const [, setMyGroups] = useState([]);
   const [playerXp, setPlayerXp] = useState(0);
 
   // 🛠️ סטייט ייעודי לניהול מודאל והיסטוריית תקלות חומרה בשטח
+  const [bonusOpen, setBonusOpen] = useState(false);
+  const [faultsOpen, setFaultsOpen] = useState(false);
   const [isFaultModalOpen, setIsFaultModalOpen] = useState(false);
   const [faultDescription, setFaultDescription] = useState('');
   const [myFaults, setMyFaults] = useState([]);
@@ -180,33 +182,24 @@ export default function InstructorHome() {
         
         .ins-global-viewport { width: 100%; min-height: 100vh; background: #050a14; display: flex; justify-content: center; align-items: center; }
 
-        .header-row { padding: 22px 16px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
-        .greeting { font-size: 13.5px; font-weight: 600; color: #6a6a9a; letter-spacing: 0.5px; }
-        .instructor-name { font-family: 'Orbitron',monospace; font-size: 22px; font-weight: 900; color: #e0d7ff; margin-top: 2px; letter-spacing: 1.5px; text-shadow: 0 0 15px rgba(124, 58, 237, 0.6), 0 0 35px rgba(79, 70, 229, 0.35); }
-        .avatar { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #8050ff; background: linear-gradient(135deg,#1e1040,#0e0e1e); display: flex; align-items: center; justify-content: center; font-family: 'Orbitron',monospace; font-size: 13.5px; color: #c0b0ff; font-weight: 700; box-shadow: 0 0 12px rgba(128, 80, 255, 0.25); margin-bottom: 4px; }
+        .header-row { padding: 16px 16px 8px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .home-avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; display: block; margin-bottom: 10px; }
+        .greeting { font-family: 'Heebo', sans-serif; font-size: 16px; font-weight: 500; color: #9aa3c7; letter-spacing: 0.2px; }
+        .instructor-name { font-weight: 800; color: #f4f6ff; }
+        .home-role { margin-top: 3px; font-size: 13px; font-weight: 600; color: #d4c6ff; }
         
-        .section-label { font-size: 10px; letter-spacing: 2.5px; color: #48487a; text-transform: uppercase; padding: 0 20px; margin-bottom: 10px; text-align: right; }
-        .kpi-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; padding: 0 20px; margin-bottom: 18px; }
-        .kpi-card { background: #10101e; border: 1px solid #1e1e38; border-radius: 14px; padding: 14px 8px; text-align: center; position: relative; overflow: hidden; }
-        .kpi-card::after { content:''; position: absolute; top:0; left:0; right:0; height:2px; }
-        .kpi-card.blue::after { background: linear-gradient(90deg,transparent,#3070ff,transparent); }
-        .kpi-card.purple::after { background: linear-gradient(90deg,transparent,#8050ff,transparent); }
-        .kpi-card.teal::after { background: linear-gradient(90deg,transparent,#18b090,transparent); }
+        .kpi-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; padding: 0 20px; margin-top: 22px; margin-bottom: 18px; }
+        .kpi-card { padding: 14px 8px; text-align: center; border-radius: 16px; overflow: hidden; border: 1px solid transparent; background: linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; }
+        .kpi-card.blue { background: linear-gradient(to top, #3b82f6 0%, #1d4ed8 24%, #0c1838 52%, #050508 70%, #050508 100%) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; }
+        .kpi-card.purple { background: linear-gradient(to top, #8b5cf6 0%, #6d28d9 24%, #1a1034 52%, #050508 70%, #050508 100%) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; }
+        .kpi-card.green { background: linear-gradient(to top, #10b981 0%, #047857 24%, #06281c 52%, #050508 70%, #050508 100%) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; }
         
-        .kpi-icon { font-size: 19px; margin-bottom: 5px; display: block; }
-        .kpi-card.blue .kpi-icon { color: #3070ff; }
-        .kpi-card.purple .kpi-icon { color: #8050ff; }
-        .kpi-card.teal .kpi-icon { color: #18b090; }
-        
-        .kpi-value { font-family: 'Orbitron',monospace; font-size: 21px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
-        .kpi-card.blue .kpi-value { color: #70a0ff; }
-        .kpi-card.purple .kpi-value { color: #a070ff; }
-        .kpi-card.teal .kpi-value { color: #30c8a8; }
-        .kpi-label { font-size: 10px; color: #484870; line-height: 1.3; }
+        .kpi-icon { font-size: 19px; margin-bottom: 5px; display: block; color: rgba(255,255,255,0.92); }
+        .kpi-value { font-family: 'Orbitron',monospace; font-size: 21px; font-weight: 700; line-height: 1; margin-bottom: 4px; color: #f8fafc; }
+        .kpi-label { font-size: 10px; color: rgba(255,255,255,0.78); line-height: 1.3; }
         
         .bonus-section { padding: 0 20px; margin-bottom: 18px; }
-        .bonus-card { background: #0e0c04; border: 1px solid #3a2e08; border-radius: 16px; padding: 20px 18px; position: relative; overflow: hidden; }
-        .bonus-card::before { content:''; position: absolute; top:0; left:0; right:0; height:1.5px; background: linear-gradient(90deg,transparent,#d0a020,#f0d040,#d0a020,transparent); }
+        .bonus-card { background: linear-gradient(to left, #2563eb 0%, #5b21b6 24%, #140c28 52%, #050508 70%, #050508 100%) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; border: 1px solid transparent; border-radius: 16px; padding: 0; position: relative; overflow: hidden; }
         .bonus-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-direction: row-reverse; }
         .bonus-coin { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#d0a020,#f0e060,#b08010); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
         .bonus-sub { font-size: 11px; color: #807040; margin-bottom: 2px; text-align: right; }
@@ -222,8 +215,25 @@ export default function InstructorHome() {
         
         /* ─── 🟢 סגנונות סקשן תקלות ציוד מורחב למדריכים ─── */
         .fault-section { padding: 0 20px; margin-bottom: 18px; }
-        .fault-card { background: #11090f; border: 1px solid rgba(255,69,96,0.25); border-radius: 16px; padding: 16px 14px; text-align: center; position: relative; }
-        .fault-card::before { content:''; position: absolute; top:0; left:0; right:0; height:1.5px; background: linear-gradient(90deg,transparent,#ff4560,transparent); }
+        .fault-card { background: linear-gradient(to left, #2563eb 0%, #5b21b6 24%, #140c28 52%, #050508 70%, #050508 100%) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; border: 1px solid transparent; border-radius: 16px; padding: 0; text-align: center; position: relative; overflow: hidden; }
+
+        .fold-head { width: 100%; display: flex; align-items: center; gap: 12px; direction: rtl; background: transparent; border: 0; color: inherit; cursor: pointer; padding: 14px 16px; text-align: right; font-family: 'Heebo', sans-serif; }
+        .fold-icon { font-size: 28px; line-height: 1; flex-shrink: 0; }
+        .fold-icon.gold { color: #f0d040; }
+        .fold-icon.alert { color: #ff6b81; }
+        .fold-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .fold-title { font-size: 18px; font-weight: 800; color: #f7f8ff; line-height: 1.15; }
+        .fold-sub { font-size: 12.5px; font-weight: 500; color: rgba(186, 192, 214, 0.78); line-height: 1.35; }
+        .fold-chevron { font-size: 16px; color: rgba(255,255,255,0.42); transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1); }
+        .fold-chevron.open { transform: rotate(180deg); }
+        .fold-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.75s cubic-bezier(0.4, 0, 0.2, 1); }
+        .fold-body.open { grid-template-rows: 1fr; }
+        .fold-body-inner { overflow: hidden; }
+        .fold-body-pad { padding: 2px 16px 16px; }
+        @media (prefers-reduced-motion: reduce) {
+          .fold-body, .fold-chevron { transition: none; }
+        }
+        .fault-card::before { content: none; }
         .fault-msg { font-size: 12.5px; color: #ff8e9e; font-weight: 600; margin-bottom: 11px; text-align: right; direction: rtl; display: flex; align-items: center; gap: 6px; justify-content: center; }
         .fast-fault-btn { width: 100%; padding: 10px; background: rgba(255,69,96,0.1); border: 1px solid #ff4560; border-radius: 9px; color: #ff4560; font-family: 'Heebo', sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; box-shadow: 0 0 10px rgba(255,69,96,0.1); }
         .fast-fault-btn:hover { background: rgba(255,69,96,0.2); box-shadow: 0 0 14px rgba(255,69,96,0.3); }
@@ -303,14 +313,11 @@ export default function InstructorHome() {
         <div className="content-scroll">
           
           <div className="header-row">
-            <div className="avatar">{instructorName.slice(0, 2)}</div>
-            <div className="greeting">ברוך הבא לממלכת אראגון</div>
-            <div className="instructor-name">{instructorName}</div>
+            <img className="home-avatar" src="/instructor-avatar.png" alt="תמונת פרופיל" />
+            <div className="greeting">היי, <span className="instructor-name">{instructorName}</span></div>
+            <div className="home-role">מדריך בכיר · אראגון</div>
           </div>
 
-          <div className="section-label">סטטיסטיקות</div>
-          
-          {/* Live Calculated KPI Statistics Matrix */}
           <div className="kpi-row">
             <div className="kpi-card blue">
               <i className="ti ti-users-group kpi-icon"></i>
@@ -322,7 +329,7 @@ export default function InstructorHome() {
               <div className="kpi-value">{stats.studentsCount}</div>
               <div className="kpi-label">תלמידים</div>
             </div>
-            <div className="kpi-card teal">
+            <div className="kpi-card green">
               <i className="ti ti-chart-bar kpi-icon"></i>
               <div className="kpi-value">{stats.average}</div>
               <div className="kpi-label">ממוצע לקבוצה</div>
@@ -332,93 +339,76 @@ export default function InstructorHome() {
           {/* Connected Financial Stipend Wallet */}
           <div className="bonus-section">
             <div className="bonus-card">
-              <div className="bonus-top">
-                <div className="bonus-coin">✦</div>
-                <div><div className="bonus-sub">בונוס מצטבר</div><div className="bonus-title-txt">הישגי החודש שלך</div></div>
+              <button type="button" className="fold-head" aria-expanded={bonusOpen} onClick={() => setBonusOpen((open) => !open)}>
+                <i className="ti ti-cash fold-icon gold"></i>
+                <span className="fold-copy">
+                  <span className="fold-title">הבונוס שלי</span>
+                  <span className="fold-sub">יתרת ההישגים שלי</span>
+                </span>
+                <i className={`ti ti-chevron-down fold-chevron ${bonusOpen ? 'open' : ''}`}></i>
+              </button>
+              <div className={`fold-body ${bonusOpen ? 'open' : ''}`}>
+                <div className="fold-body-inner" inert={bonusOpen ? undefined : ''}>
+                  <div className="fold-body-pad">
+                    <div className="bonus-amount">{ilsBalance} ₪</div>
+                    <div className="bonus-dots">
+                      <div className={`bonus-dot ${activeDotsCount >= 1 ? 'on' : ''}`}></div>
+                      <div className={`bonus-dot ${activeDotsCount >= 2 ? 'on' : ''}`}></div>
+                      <div className={`bonus-dot ${activeDotsCount >= 3 ? 'on' : ''}`}></div>
+                      <div className={`bonus-dot ${activeDotsCount >= 4 ? 'on' : ''}`}></div>
+                      <div className={`bonus-dot ${activeDotsCount >= 5 ? 'on' : ''}`}></div>
+                    </div>
+                    <button className="bonus-btn" type="button" onClick={() => navigate('/instructor/benefits')}><i className="ti ti-trophy"></i>לצפייה בכל האתגרים<i className="ti ti-chevron-left"></i></button>
+                  </div>
+                </div>
               </div>
-              <div className="bonus-amount">{ilsBalance} ₪</div>
-              
-              <div className="bonus-dots">
-                <div className={`bonus-dot ${activeDotsCount >= 1 ? 'on' : ''}`}></div>
-                <div className={`bonus-dot ${activeDotsCount >= 2 ? 'on' : ''}`}></div>
-                <div className={`bonus-dot ${activeDotsCount >= 3 ? 'on' : ''}`}></div>
-                <div className={`bonus-dot ${activeDotsCount >= 4 ? 'on' : ''}`}></div>
-                <div className={`bonus-dot ${activeDotsCount >= 5 ? 'on' : ''}`}></div>
-              </div>
-              
-              <button className="bonus-btn" type="button" onClick={() => navigate('/instructor/benefits')}><i className="ti ti-trophy"></i>לצפייה בכל האתגרים<i className="ti ti-chevron-left"></i></button>
             </div>
           </div>
 
-          {/* ─── 🟢 סקשן דיווח והיסטוריית תקלות חומרה משובץ במדויק לבקשתך ─── */}
           <div className="fault-section">
             <div className="fault-card">
-              <div className="fault-msg">
-                <span>יש לך תקלה בציוד ? אנחנו כאן כדי לפתור! :)</span>
-                <span>🛠️</span>
-              </div>
-              <button type="button" className="fast-fault-btn" onClick={() => setIsFaultModalOpen(true)}>
-                <i className="ti ti-tool"></i> פתיחת תקלה במערכת
+              <button type="button" className="fold-head" aria-expanded={faultsOpen} onClick={() => setFaultsOpen((open) => !open)}>
+                <i className="ti ti-tool fold-icon alert"></i>
+                <span className="fold-copy">
+                  <span className="fold-title">התקלות שלי</span>
+                  <span className="fold-sub">יש לך תקלה בציוד ? אנחנו כאן כדי לפתור</span>
+                </span>
+                <i className={`ti ti-chevron-down fold-chevron ${faultsOpen ? 'open' : ''}`}></i>
               </button>
-
-              <div className="fault-history-title">🕒 היסטוריית תקלות וסטטוס חמ"ל</div>
-              <div className="fault-history-list">
-                {loadingFaults ? (
-                  <div style={{ fontSize: '11px', color: 'rgba(160,185,215,0.4)', padding: '6px 0' }}>טוען היסטוריית דיווחים...</div>
-                ) : myFaults.length === 0 ? (
-                  <div style={{ fontSize: '11px', color: 'rgba(160,185,215,0.3)', padding: '6px 0' }}>טרם דיווחת על חומרה תקולה</div>
-                ) : (
-                  myFaults.map(f => (
-                    <div key={f.id} className="fault-history-item">
-                      <div className="fault-history-main">
-                        <div className="fault-history-summary">{f.summary}</div>
-                        <div className="fault-history-desc">{f.description}</div>
-                      </div>
-                      <span className={`status-badge ${f.archived ? 'done' : 'wait'}`}>
-                        {f.archived ? '✓ בוצע' : '⏳ ממתין'}
-                      </span>
+              <div className={`fold-body ${faultsOpen ? 'open' : ''}`}>
+                <div className="fold-body-inner" inert={faultsOpen ? undefined : ''}>
+                  <div className="fold-body-pad">
+                    <button type="button" className="fast-fault-btn" onClick={() => setIsFaultModalOpen(true)}>
+                      <i className="ti ti-tool"></i> פתיחת תקלה במערכת
+                    </button>
+                    <div className="fault-history-title">🕒 היסטוריית תקלות וסטטוס חמ"ל</div>
+                    <div className="fault-history-list">
+                      {loadingFaults ? (
+                        <div style={{ fontSize: '11px', color: 'rgba(160,185,215,0.4)', padding: '6px 0' }}>טוען היסטוריית דיווחים...</div>
+                      ) : myFaults.length === 0 ? (
+                        <div style={{ fontSize: '11px', color: 'rgba(160,185,215,0.3)', padding: '6px 0' }}>טרם דיווחת על חומרה תקולה</div>
+                      ) : (
+                        myFaults.map(f => (
+                          <div key={f.id} className="fault-history-item">
+                            <div className="fault-history-main">
+                              <div className="fault-history-summary">{f.summary}</div>
+                              <div className="fault-history-desc">{f.description}</div>
+                            </div>
+                            <span className={`status-badge ${f.archived ? 'done' : 'wait'}`}>
+                              {f.archived ? '✓ בוצע' : '⏳ ממתין'}
+                            </span>
+                          </div>
+                        ))
+                      )}
                     </div>
-                  ))
-                )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div style={{ marginTop: '14px' }}>
-            <GamePortals playerXp={playerXp} />
-          </div>
-
-          {/* רשימת הקבוצות המשויכות האמיתיות מהענן */}
-          <div className="groups-section">
-            <div className="groups-header"><div className="groups-title">קבוצות פעילות ברשת</div><div className="see-all" onClick={() => navigate('/instructor/groups')}>כל הקבוצות ›</div></div>
-            
-            {myGroups.length === 0 ? (
-              <div style={{ padding: '20px', textAlign: 'center', color: '#3a3a5a', fontSize: '13px', direction: 'rtl' }}>אין קבוצות משויכות בלו"ז כרגע</div>
-            ) : (
-              myGroups.map(g => (
-                <div key={g.id} className="group-item" onClick={() => navigate('/instructor/groups')}>
-                  <div className="gdot on"></div>
-                  <div className="ginfo">
-                    <div className="gname">{g.name}</div>
-                    <div className="gmeta">{g.school}, {g.city}</div>
-                  </div>
-                  <div className="gcount">{g.studentCount} חניכים</div>
-                </div>
-              ))
-            )}
-          </div>
+          <GamePortals compact playerXp={playerXp} />
         </div>
-
-        {/* בר הניווט המקורי והמסונכרן */}
-        <nav className="navbar">
-          <div className="nav-item active"><i className="ti ti-home"></i><span className="nav-label">בית</span></div>
-          <div className="nav-item" onClick={() => navigate('/instructor/tasks')}><i className="ti ti-list-check"></i><span className="nav-label">משימות</span></div>
-          <div className="nav-item" onClick={() => navigate('/instructor/groups')}><i className="ti ti-users"></i><span className="nav-label">קבוצות</span></div>
-          <div className="nav-item" onClick={() => navigate('/instructor/benefits')}><i className="ti ti-trophy"></i><span className="nav-label">הטבות</span></div>
-          <div className="nav-item" onClick={() => navigate('/instructor/updates')}><i className="ti ti-bell"></i><span className="nav-label">עדכונים</span></div>
-          <div className="nav-item" onClick={() => navigate('/instructor/schedule')}><i className="ti ti-calendar"></i><span className="nav-label">לו"ז</span></div>
-          <div className="nav-item" onClick={() => navigate('/instructor/profile')}><i className="ti ti-user-circle"></i><span className="nav-label">פרופיל</span></div>
-        </nav>
 
       </div>
 

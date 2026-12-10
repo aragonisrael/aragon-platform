@@ -310,8 +310,8 @@ export default function ManagementProfile() {
     }
   };
 
-  const handleLogout = () => {
-    logoutContext();
+  const handleLogout = async () => {
+    await logoutContext();
     navigate('/');
   };
 

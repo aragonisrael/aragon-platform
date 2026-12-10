@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import aragonLogo from '../../assets/aragonlogo.png';
 // ייבוא צינור התקשורת ל-Supabase
 import { supabase } from '../../supabaseClient';
 import { getLoggedUser } from '../../utils/authStorage';
-import StudentNavUpdatesIcon from '../../components/student/StudentNavUpdatesIcon';
 import GamePortals from '../../components/shared/GamePortals';
-import { useStudentUnreadUpdates } from '../../hooks/useStudentUnreadUpdates';
+import AragonCoin from '../../components/ui/aragon-coin';
+import { AuroraCard } from '../../components/ui/aurora-card';
+import { StudentTopFade } from '../../components/student/StudentTopFade';
 import {
   buildGroupIdentifier,
   STUDENT_TASK_CATEGORIES,
@@ -14,8 +14,6 @@ import {
 } from '../../utils/studentTasks';
 
 export default function StudentHome() {
-  const navigate = useNavigate();
-  const unreadUpdates = useStudentUnreadUpdates();
   
   // States דינמיים עבור נתוני התלמיד האמיתיים מהענן
   const [balance, setBalance] = useState(0);
@@ -24,20 +22,8 @@ export default function StudentHome() {
   const [statsCount, setStatsCount] = useState({ missions: 0, orders: 0 });
   const [subscriptionStatus, setSubscriptionStatus] = useState('active');
   
-  // State for dynamic background stars
-  const [stars, setStars] = useState([]);
-
   // State למעקב אחרי השמעת הרדיו המרכזי
   const [isPlaying, setIsPlaying] = useState(false);
-  
-  // Floating icons configuration from original file
-  const floatIcons = [
-    { icon: '🕹️', x: 8, y: 25, d: 5 },
-    { icon: '🥽', x: 75, y: 18, d: 7 },
-    { icon: '🤖', x: 60, y: 68, d: 6 },
-    { icon: '💻', x: 4, y: 60, d: 8 },
-    { icon: '📱', x: 83, y: 45, d: 5.5 },
-  ];
 
   // משיכת כמות המטבעות, השם והסטטיסטיקות האמיתיות של התלמיד מהענן בריאל-טיים
   useEffect(() => {
@@ -126,22 +112,6 @@ export default function StudentHome() {
     setIsPlaying(!globalAudio.paused);
   };
 
-  // Generate stars on mount
-  useEffect(() => {
-    const generatedStars = Array.from({ length: 55 }).map((_, i) => {
-      const size = Math.random() * 2.5 + 0.5;
-      return {
-        id: i,
-        size: `${size}px`,
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        duration: `${(Math.random() * 3 + 1.5).toFixed(1)}s`,
-        delay: `${(Math.random() * 3).toFixed(1)}s`,
-      };
-    });
-    setStars(generatedStars);
-  }, []);
-
   return (
     <div className="student-home-container">
       {/* Injecting 100% of original raw cyber styles */}
@@ -164,7 +134,11 @@ export default function StudentHome() {
           height: 100vh;
           height: 100dvh;
           max-height: 100dvh;
-          background: #05010f;
+          background-color: #05010f;
+          background-image: linear-gradient(180deg, rgba(5, 1, 15, 0.62) 0%, rgba(5, 1, 15, 0.28) 42%, rgba(5, 1, 15, 0.08) 100%), url('/student-bg.jpg');
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
           font-family: 'Orbitron', sans-serif;
           position: relative;
           overflow: hidden;
@@ -181,7 +155,7 @@ export default function StudentHome() {
           overflow-x: hidden;
           -webkit-overflow-scrolling: touch;
           padding-top: calc(72px + max(env(safe-area-inset-top, 0px), 10px));
-          padding-bottom: 100px;
+          padding-bottom: 96px;
           position: relative;
           z-index: 5;
         }
@@ -213,13 +187,11 @@ export default function StudentHome() {
           right: 0;
           width: 100%;
           z-index: 100;
-          background: rgba(10, 3, 28, 0.97);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          border-bottom: 1px solid rgba(124,58,237,0.45);
+          background: transparent;
+          border-bottom: none;
           padding: max(env(safe-area-inset-top, 0px), 10px) 16px 12px;
-          overflow: hidden;
-          box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+          overflow: visible;
+          box-shadow: none;
         }
 
         .top-banner-row {
@@ -320,31 +292,23 @@ export default function StudentHome() {
 
         .logo-img { width: 56px; height: 56px; border-radius: 50%; position: relative; z-index: 2; object-fit: cover; background: rgba(255,255,255,0.9); padding: 3px; pointer-events: none; }
         
-        .header { position: relative; z-index: 10; text-align: center; padding: 14px 20px 6px; direction: rtl; }
+        .header { position: relative; z-index: 10; text-align: center; margin-top: 42px; padding: 4px 28px 0; direction: rtl; }
 
-        .welcome-text { font-size: 18px; color: #a78bfa; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 6px; font-weight: 700; animation: pulse-text 3s ease-in-out infinite; }
+        .welcome-text { font-size: 15px; color: #a78bfa; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 2px; font-weight: 700; animation: pulse-text 3s ease-in-out infinite; }
         @keyframes pulse-text { 0%,100% { opacity: 0.85; } 50% { opacity: 1; text-shadow: 0 0 18px #a78bfa, 0 0 35px #7c3aed; } }
         
-        .student-name { font-size: 28px; font-weight: 900; color: #e0d7ff; text-shadow: 0 0 24px #7c3aed, 0 0 50px #4f46e5; letter-spacing: 2px; }
+        .student-name { font-size: 24px; font-weight: 900; color: #e0d7ff; text-shadow: 0 0 24px #7c3aed, 0 0 50px #4f46e5; letter-spacing: 1px; line-height: 1.15; }
 
-        .balance-section { position: relative; z-index: 10; text-align: center; padding: 8px 20px 0; direction: rtl; }
-        .balance-label { font-size: 14px; color: #a78bfa; letter-spacing: 4px; text-transform: uppercase; margin-bottom: 4px; font-weight: 700; text-shadow: 0 0 10px rgba(167,139,250,0.5); }
-        .balance-number { font-size: 52px; font-weight: 900; background: linear-gradient(135deg, #fbbf24, #f59e0b, #fde68a, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; animation: numberGlow 2s ease-in-out infinite; }
+        .balance-section { position: relative; z-index: 10; display: flex; justify-content: center; padding: 8px 0 0; }
+        .balance-figure { display: flex; flex-direction: column; align-items: center; }
+        .balance-label { position: absolute; left: calc(100% + 12px); top: 46%; transform: translateY(-50%); font-size: 15px; color: #a78bfa; letter-spacing: 1px; font-weight: 700; white-space: nowrap; text-shadow: 0 0 10px rgba(167,139,250,0.5); }
+        .balance-number { position: relative; font-size: 40px; font-weight: 900; background: linear-gradient(135deg, #fbbf24, #f59e0b, #fde68a, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; animation: numberGlow 2s ease-in-out infinite; }
         @keyframes numberGlow { 0%,100% { filter: drop-shadow(0 0 10px rgba(251,191,36,0.4)); } 50% { filter: drop-shadow(0 0 28px rgba(251,191,36,0.9)); } }
         .balance-unit { font-size: 12px; color: #a78bfa; letter-spacing: 3px; margin-top: 2px; }
 
-        .coin-stage { position: relative; z-index: 10; display: flex; justify-content: center; align-items: center; padding: 10px 0 6px; flex: 1; }
-        .coin-wrapper { position: relative; width: 155px; height: 155px; }
-        .coin-glow { position: absolute; inset: -20px; border-radius: 50%; background: radial-gradient(ellipse, rgba(251,191,36,0.25) 0%, rgba(124,58,237,0.15) 50%, transparent 70%); animation: glowPulse 3s ease-in-out infinite; }
-        @keyframes glowPulse { 0%,100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.15); opacity: 1; } }
-
-        .coin-orbit { position: absolute; inset: -28px; border-radius: 50%; border: 1px dashed rgba(124,58,237,0.3); animation: orbitSpin 12s linear infinite; }
-        .orbit-dot { position: absolute; width: 7px; height: 7px; background: #7c3aed; border-radius: 50%; top: -3.5px; left: 50%; transform: translateX(-50%); box-shadow: 0 0 8px #7c3aed; }
-        @keyframes orbitSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-        .coin { width: 155px; height: 155px; border-radius: 50%; position: relative; animation: coinSpin 8s linear infinite; transform-style: preserve-3d; cursor: pointer; }
-        @keyframes coinSpin { 0% { transform: rotateY(0deg) rotateX(5deg); } 100% { transform: rotateY(360deg) rotateX(5deg); } }
-        .coin svg { width: 155px; height: 155px; filter: drop-shadow(0 0 18px rgba(251,191,36,0.6)); }
+        .coin-stage { position: relative; z-index: 10; display: flex; justify-content: center; align-items: center; margin-top: -10px; padding: 0 0 8px; overflow: visible; }
+        .aragon-coin-mount { position: relative; z-index: 1; width: min(100%, 280px); height: 220px; cursor: pointer; }
+        .home-games { margin-top: 36px; }
 
         .mini-stats { position: relative; z-index: 10; display: flex; gap: 8px; margin: 0 16px 8px; direction: rtl; }
         .stat-pill { flex: 1; background: rgba(124,58,237,0.12); border: 1px solid rgba(124,58,237,0.25); border-radius: 10px; padding: 6px 8px; text-align: center; }
@@ -382,49 +346,11 @@ export default function StudentHome() {
       `}</style>
 
       <div className="app" id="app">
-        <div className="scan-line"></div>
         <div className="neon-border"></div>
-        <div className="grid-lines"></div>
-        
-        {/* Render Stars */}
-        <div className="stars">
-          {stars.map((s) => (
-            <div
-              key={s.id}
-              className="star"
-              style={{
-                width: s.size,
-                height: s.size,
-                left: s.left,
-                top: s.top,
-                '--d': s.duration,
-                animationDelay: s.delay,
-              }}
-            />
-          ))}
-        </div>
-
-        {/* Render Floating Cyber Icons */}
-        <div className="floating-icons">
-          {floatIcons.map((fi, i) => (
-            <div
-              key={i}
-              className="float-icon"
-              style={{
-                left: `${fi.x}%`,
-                top: `${fi.y}%`,
-                '--fd': `${fi.d}s`,
-                animationDelay: `${i * 0.9}s`,
-              }}
-            >
-              {fi.icon}
-            </div>
-          ))}
-        </div>
+        <StudentTopFade />
 
         {/* TOP BAR — קבוע למעלה: לוגו = רדיו, מונה אראגונים */}
         <div className="top-banner">
-          <div className="banner-scan" />
           <div className="top-banner-row">
             <button
               type="button"
@@ -434,14 +360,10 @@ export default function StudentHome() {
             >
               <div className="logo-halo" />
               <div className="neon-ring" />
-              <div className="neon-ring2"><div className="ring2-dot" /></div>
               <img className="logo-img" src={aragonLogo} alt="Aragon" />
             </button>
 
-            <div className="balance-chip-banner">
-              <span className="bal-num">{balance}</span>
-              <span className="bal-label">אראגונים</span>
-            </div>
+            <AuroraCard balance={balance} />
           </div>
         </div>
 
@@ -459,64 +381,22 @@ export default function StudentHome() {
 
         {/* BALANCE DISPLAY */}
         <div className="balance-section">
-          <div className="balance-label">יתרת אראגונים</div>
-          <div className="balance-number">{balance}</div>
-          <div className="balance-unit">אראגונים</div>
-        </div>
-
-        {/* SPINNING 3D COIN STAGE */}
-        <div className="coin-stage">
-          <div className="coin-wrapper">
-            <div className="coin-glow"></div>
-            <div className="coin-orbit"><div className="orbit-dot"></div></div>
-            <div className="coin">
-              <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <radialGradient id="cBg" cx="40%" cy="35%"><stop offset="0%" stopColor="#fde68a"/><stop offset="30%" stopColor="#f59e0b"/><stop offset="65%" stopColor="#b45309"/><stop offset="100%" stopColor="#78350f"/></radialGradient>
-                  <radialGradient id="cIn" cx="40%" cy="35%"><stop offset="0%" stopColor="#fef3c7"/><stop offset="40%" stopColor="#fbbf24"/><stop offset="100%" stopColor="#92400e"/></radialGradient>
-                  <radialGradient id="cRim" cx="50%" cy="50%"><stop offset="70%" stopColor="transparent"/><stop offset="85%" stopColor="rgba(253,230,138,0.3)"/><stop offset="100%" stopColor="rgba(245,158,11,0.6)"/></radialGradient>
-                </defs>
-                <circle cx="90" cy="90" r="88" fill="url(#cBg)" stroke="#92400e" strokeWidth="1.5"/>
-                <circle cx="90" cy="90" r="88" fill="url(#cRim)"/>
-                <circle cx="90" cy="90" r="76" fill="none" stroke="#fde68a" strokeWidth="2" opacity="0.6"/>
-                <circle cx="90" cy="90" r="70" fill="url(#cIn)"/>
-                <rect x="68" y="68" width="44" height="44" rx="4" fill="#92400e" stroke="#fbbf24" strokeWidth="1.5"/>
-                <rect x="72" y="72" width="36" height="36" rx="2" fill="#78350f" stroke="#fde68a" strokeWidth="0.8"/>
-                <line x1="75" y1="68" x2="75" y2="62" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="82" y1="68" x2="82" y2="62" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="89" y1="68" x2="89" y2="62" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="96" y1="68" x2="96" y2="62" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="103" y1="68" x2="103" y2="62" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="75" y1="112" x2="75" y2="118" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="82" y1="112" x2="82" y2="118" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="89" y1="112" x2="89" y2="118" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="96" y1="112" x2="96" y2="118" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="103" y1="112" x2="103" y2="118" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="68" y1="75" x2="62" y2="75" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="68" y1="83" x2="62" y2="83" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="68" y1="90" x2="62" y2="90" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="68" y1="97" x2="62" y2="97" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="68" y1="105" x2="62" y2="105" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="112" y1="75" x2="118" y2="75" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="112" y1="83" x2="118" y2="83" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="112" y1="90" x2="118" y2="90" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="112" y1="97" x2="118" y2="97" stroke="#fbbf24" strokeWidth="1.5"/>
-                <line x1="112" y1="105" x2="118" y2="105" stroke="#fbbf24" strokeWidth="1.5"/>
-                <text x="90" y="86" textAnchor="middle" fontSize="9" fill="#fde68a" fontFamily="monospace" opacity="0.9">01 11</text>
-                <text x="90" y="96" textAnchor="middle" fontSize="9" fill="#fde68a" fontFamily="monospace" opacity="0.9">10 01</text>
-                <text x="90" y="106" textAnchor="middle" fontSize="9" fill="#fde68a" fontFamily="monospace" opacity="0.7">11 00</text>
-                <circle cx="90" cy="36" r="4" fill="#fbbf24" opacity="0.8"/>
-                <circle cx="90" cy="144" r="4" fill="#fbbf24" opacity="0.8"/>
-                <circle cx="36" cy="90" r="4" fill="#fbbf24" opacity="0.8"/>
-                <circle cx="144" cy="90" r="4" fill="#fbbf24" opacity="0.8"/>
-                <text x="90" y="162" textAnchor="middle" fontSize="9" fill="#fde68a" fontFamily="'Orbitron',monospace" fontWeight="700" letterSpacing="1" opacity="0.95">ARAGON COIN</text>
-                <ellipse cx="70" cy="62" rx="22" ry="12" fill="rgba(255,255,255,0.12)" transform="rotate(-30 70 62)"/>
-              </svg>
+          <div className="balance-figure">
+            <div className="balance-number">
+              <span className="balance-label">יתרה</span>
+              {balance}
             </div>
+            <div className="balance-unit">אראגונים</div>
           </div>
         </div>
 
-        <GamePortals playerXp={playerXp} />
+        <div className="coin-stage">
+          <AragonCoin />
+        </div>
+
+        <div className="home-games">
+          <GamePortals playerXp={playerXp} />
+        </div>
 
         {/* MINI STATS PILLS */}
         <div className="mini-stats">
@@ -526,31 +406,6 @@ export default function StudentHome() {
         </div>
         </div>
 
-        {/* FIXED CORE NAVIGATION BAR */}
-        <div className="nav-bar">
-          <div className="nav-items">
-            <button className="nav-item active" type="button">
-              <div className="nav-icon-3d"><svg width="30" height="30" viewBox="0 0 30 30"><polygon points="15,3 27,13 3,13" fill="#7c3aed"/><polygon points="3,13 15,3 15,14" fill="#4c1d95" opacity="0.9"/><rect x="6" y="13" width="18" height="13" rx="1" fill="#a78bfa"/><polygon points="24,13 27,10 27,22 24,26" fill="#5b21b6" opacity="0.9"/><rect x="12" y="19" width="6" height="7" rx="1" fill="#4c1d95"/><circle cx="17" cy="23" r="1" fill="#c4b5fd"/><rect x="7" y="15" width="5" height="4" rx="0.5" fill="#c4b5fd" opacity="0.7"/></svg></div>
-              <span className="nav-label">בית</span>
-            </button>
-            <button className="nav-item" type="button" onClick={() => navigate('/student/shop')}>
-              <div className="nav-icon-3d"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="5" y="13" width="20" height="14" rx="2" fill="#a78bfa"/><polygon points="25,13 28,11 28,25 25,27" fill="#5b21b6" opacity="0.9"/><polygon points="5,13 8,10 28,10 25,13" fill="#7c3aed"/><path d="M10 13 Q10 7 15 7 Q20 7 20 13" fill="none" stroke="#c4b5fd" strokeWidth="2" strokeLinecap="round"/></svg></div>
-              <span className="nav-label">חנות</span>
-            </button>
-            <button className="nav-item" type="button" onClick={() => navigate('/student/missions')}>
-              <div className="nav-icon-3d"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="5" y="8" width="18" height="20" rx="2" fill="#7c3aed"/><polygon points="23,8 26,6 26,26 23,28" fill="#4c1d95" opacity="0.95"/><polygon points="5,8 8,6 26,6 23,8" fill="#a78bfa"/><rect x="11" y="5" width="8" height="5" rx="2" fill="#c4b5fd"/><line x1="8" y1="14" x2="18" y2="14" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round"/><line x1="8" y1="18" x2="16" height="18" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round"/><polyline points="8,14 9.2,15.5 11.5,12.5" fill="none" stroke="#fbbf24" strokeWidth="1.5" strokeLinecap="round"/></svg></div>
-              <span className="nav-label">משימות</span>
-            </button>
-            <button className="nav-item" type="button" onClick={() => navigate('/student/profile')}>
-              <div className="nav-icon-3d"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="3" y="9" width="22" height="16" rx="2" fill="#a78bfa"/><polygon points="25,9 28,7 28,23 25,25" fill="#5b21b6" opacity="0.9"/><polygon points="3,9 6,7 28,7 25,9" fill="#7c3aed"/><circle cx="11" cy="17" r="5" fill="#7c3aed"/><circle cx="11" cy="15" r="2.2" fill="#c4b5fd"/><path d="M6.5 22 Q11 19 15.5 22" fill="#c4b5fd"/></svg></div>
-              <span className="nav-label">פרופיל</span>
-            </button>
-            <button className="nav-item" type="button" onClick={() => navigate('/student/updates')}>
-              <div className="nav-icon-3d"><StudentNavUpdatesIcon unreadCount={unreadUpdates} /></div>
-              <span className="nav-label">עדכונים</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

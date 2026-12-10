@@ -12,6 +12,8 @@ import {
   authEmailFromUsername,
   isAuthBootstrapRole,
 } from '../utils/authEmail';
+import { markAragonEntryLoader } from '../utils/aragonLoader';
+import { AragonLoaderOverlay } from '../components/ui/aragon-word-loader';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -25,6 +27,7 @@ export default function Login() {
   
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showEntryLoader, setShowEntryLoader] = useState(false);
   const [particles, setParticles] = useState([]);
 
   // 🟢 סטייט לניהול מודאל בקשת ההצטרפות החדש
@@ -54,8 +57,17 @@ export default function Login() {
   }, []);
 
   useEffect(() => {
-    if (authLoading || !user || !role) return;
-    navigate(routeForRole(role), { replace: true });
+    if (!user || !role) {
+      setShowEntryLoader(false);
+      return;
+    }
+    if (authLoading) return;
+    markAragonEntryLoader();
+    setShowEntryLoader(true);
+    const timer = window.setTimeout(() => {
+      navigate(routeForRole(role), { replace: true });
+    }, 750);
+    return () => window.clearTimeout(timer);
   }, [authLoading, user, role, navigate]);
 
   // 🆙 מנוע כוכבים איטיים, בולטים וזוהרים שעולים כלפי מעלה
@@ -158,7 +170,11 @@ export default function Login() {
         }
 
         loginContext(dbUser.username, dbUser.role, rememberMe);
-        navigate(routeForRole(dbUser.role));
+        markAragonEntryLoader();
+        setShowEntryLoader(true);
+        window.setTimeout(() => {
+          navigate(routeForRole(dbUser.role));
+        }, 850);
         return;
       }
 
@@ -176,12 +192,15 @@ export default function Login() {
       }
 
       loginContext(dbUser.username, dbUser.role, rememberMe);
-      navigate(routeForRole(dbUser.role));
+      markAragonEntryLoader();
+      setShowEntryLoader(true);
+      window.setTimeout(() => {
+        navigate(routeForRole(dbUser.role));
+      }, 850);
 
     } catch (err) {
       console.error(err);
       setErrorMsg('❌ תקלת תקשורת מול שרת הממלכה');
-    } finally {
       setLoading(false);
     }
   };
@@ -249,6 +268,7 @@ export default function Login() {
 
   return (
     <div className="aragon-root">
+      <AragonLoaderOverlay visible={showEntryLoader} />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600;700&display=swap');
         @import url('https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css');

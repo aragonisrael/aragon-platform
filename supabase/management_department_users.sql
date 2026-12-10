@@ -5,13 +5,13 @@ INSERT INTO users (username, password, role, full_name, department, is_active, c
 SELECT v.username, v.password, v.role, v.full_name, v.department, v.is_active, v.coins, v.ils_balance
 FROM (
   VALUES
-    ('ceo', '12345678', 'management', 'מנכ״ל', 'ceo', true, 0, 0),
-    ('hey', '12345678', 'management', 'משרד', 'office', true, 0, 0),
-    ('edu', '12345678', 'management', 'תוכן', 'content', true, 0, 0),
-    ('manager', '12345678', 'management', 'ניהול הדרכה', 'training', true, 0, 0),
-    ('hello', '12345678', 'management', 'שיווק', 'marketing', true, 0, 0),
-    ('logistic', '12345678', 'management', 'לוגיסטיקה', 'logistics', true, 0, 0),
-    ('hr', '12345678', 'management', 'משאבי אנוש', 'hr', true, 0, 0)
+    ('ceo', 'AragonSecurity91!', 'management', 'מנכ״ל', 'ceo', true, 0, 0),
+    ('hey', 'AragonSecurity91!', 'management', 'משרד', 'office', true, 0, 0),
+    ('edu', 'AragonSecurity91!', 'management', 'תוכן', 'content', true, 0, 0),
+    ('manager', 'AragonSecurity91!', 'management', 'ניהול הדרכה', 'training', true, 0, 0),
+    ('hello', 'AragonSecurity91!', 'management', 'שיווק', 'marketing', true, 0, 0),
+    ('logistic', 'AragonSecurity91!', 'management', 'לוגיסטיקה', 'logistics', true, 0, 0),
+    ('hr', 'AragonSecurity91!', 'management', 'משאבי אנוש', 'hr', true, 0, 0)
 ) AS v(username, password, role, full_name, department, is_active, coins, ils_balance)
 WHERE NOT EXISTS (
   SELECT 1 FROM users u WHERE u.username = v.username
@@ -26,13 +26,13 @@ SET
   is_active = v.is_active
 FROM (
   VALUES
-    ('ceo', '12345678', 'management', 'מנכ״ל', 'ceo', true),
-    ('hey', '12345678', 'management', 'משרד', 'office', true),
-    ('edu', '12345678', 'management', 'תוכן', 'content', true),
-    ('manager', '12345678', 'management', 'ניהול הדרכה', 'training', true),
-    ('hello', '12345678', 'management', 'שיווק', 'marketing', true),
-    ('logistic', '12345678', 'management', 'לוגיסטיקה', 'logistics', true),
-    ('hr', '12345678', 'management', 'משאבי אנוש', 'hr', true)
+    ('ceo', 'AragonSecurity91!', 'management', 'מנכ״ל', 'ceo', true),
+    ('hey', 'AragonSecurity91!', 'management', 'משרד', 'office', true),
+    ('edu', 'AragonSecurity91!', 'management', 'תוכן', 'content', true),
+    ('manager', 'AragonSecurity91!', 'management', 'ניהול הדרכה', 'training', true),
+    ('hello', 'AragonSecurity91!', 'management', 'שיווק', 'marketing', true),
+    ('logistic', 'AragonSecurity91!', 'management', 'לוגיסטיקה', 'logistics', true),
+    ('hr', 'AragonSecurity91!', 'management', 'משאבי אנוש', 'hr', true)
 ) AS v(username, password, role, full_name, department, is_active)
 WHERE u.username = v.username;
 

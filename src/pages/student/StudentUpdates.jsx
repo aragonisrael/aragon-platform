@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import aragonLogo from '../../assets/aragonlogo.png';
 import { supabase } from '../../supabaseClient';
-import StudentNavUpdatesIcon from '../../components/student/StudentNavUpdatesIcon';
-import { useStudentUnreadUpdates } from '../../hooks/useStudentUnreadUpdates';
+import { AuroraCard } from '../../components/ui/aurora-card';
+import { StudentTopFade } from '../../components/student/StudentTopFade';
 import { getLoggedUser } from '../../utils/authStorage';
 import {
   fetchStudentNotifications,
@@ -12,11 +11,8 @@ import {
 } from '../../utils/studentUpdates';
 
 export default function StudentUpdates() {
-  const navigate = useNavigate();
-  const unreadCount = useStudentUnreadUpdates();
 
   const [balance, setBalance] = useState(0);
-  const [stars, setStars] = useState([]);
   const [liveOrders, setLiveOrders] = useState([]);
   const [notifs, setNotifs] = useState([]);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -73,17 +69,6 @@ export default function StudentUpdates() {
   useEffect(() => {
     const globalAudio = document.getElementById('hq-cyber-radio');
     if (globalAudio) setIsPlaying(!globalAudio.paused);
-
-    setStars(
-      Array.from({ length: 45 }).map((_, i) => ({
-        id: i,
-        size: `${Math.random() * 2 + 0.5}px`,
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        duration: `${(Math.random() * 3 + 1.5).toFixed(1)}s`,
-        delay: `${(Math.random() * 3).toFixed(1)}s`,
-      }))
-    );
   }, []);
 
   const toggleRadioPlay = () => {
@@ -111,7 +96,11 @@ export default function StudentUpdates() {
         
         .app { 
           width: 380px; 
-          background: #05010f; 
+          background-color: #05010f;
+          background-image: linear-gradient(180deg, rgba(5, 1, 15, 0.62) 0%, rgba(5, 1, 15, 0.28) 42%, rgba(5, 1, 15, 0.08) 100%), url('/student-bg.jpg');
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat; 
           position: relative; 
           overflow: hidden; 
           display: flex; 
@@ -139,13 +128,11 @@ export default function StudentUpdates() {
           right: 0;
           width: 100%;
           z-index: 100;
-          background: rgba(10, 3, 28, 0.97);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          border-bottom: 1px solid rgba(124,58,237,0.45);
+          background: transparent;
+          border-bottom: none;
           padding: max(env(safe-area-inset-top, 0px), 10px) 16px 12px;
-          overflow: hidden;
-          box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+          overflow: visible;
+          box-shadow: none;
         }
         .top-banner-row {
           display: flex;
@@ -291,27 +278,10 @@ export default function StudentUpdates() {
       `}</style>
 
       <div className="app">
-        <div className="gl"></div>
         <div className="nb"></div>
-        <div className="stars">
-          {stars.map((s) => (
-            <div
-              key={s.id}
-              className="star"
-              style={{
-                width: s.size,
-                height: s.size,
-                left: s.left,
-                top: s.top,
-                '--d': s.duration,
-                animationDelay: s.delay,
-              }}
-            />
-          ))}
-        </div>
+        <StudentTopFade />
 
         <div className="top-banner">
-          <div className="banner-scan" />
           <div className="top-banner-row">
             <button
               type="button"
@@ -321,14 +291,10 @@ export default function StudentUpdates() {
             >
               <div className="logo-halo" />
               <div className="neon-ring" />
-              <div className="neon-ring2"><div className="ring2-dot" /></div>
               <img className="logo-img" src={aragonLogo} alt="Aragon" />
             </button>
 
-            <div className="balance-chip-banner">
-              <span className="bal-num">{balance}</span>
-              <span className="bal-label">אראגונים</span>
-            </div>
+            <AuroraCard balance={balance} />
           </div>
         </div>
 
@@ -411,30 +377,6 @@ export default function StudentUpdates() {
           )}
         </div>
 
-        <div className="nav">
-          <div className="ni">
-            <button className="n" type="button" onClick={() => navigate('/student')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><polygon points="15,3 27,13 3,13" fill="#7c3aed"/><polygon points="3,13 15,3 15,14" fill="#4c1d95" opacity=".9"/><rect x="6" y="13" width="18" height="13" rx="1" fill="#a78bfa"/><polygon points="24,13 27,10 27,22 24,26" fill="#5b21b6" opacity=".9"/><rect x="12" y="19" width="6" height="7" rx="1" fill="#4c1d95"/><circle cx="17" cy="23" r="1" fill="#c4b5fd"/></svg></div>
-              <span className="nl">בית</span>
-            </button>
-            <button className="n" type="button" onClick={() => navigate('/student/shop')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="5" y="13" width="20" height="14" rx="2" fill="#a78bfa"/><polygon points="25,13 28,11 28,25 25,27" fill="#5b21b6" opacity=".9"/><polygon points="5,13 8,10 28,10 25,13" fill="#7c3aed"/><path d="M10 13 Q10 7 15 7 Q20 7 20 13" fill="none" stroke="#c4b5fd" strokeWidth="2" strokeLinecap="round"/></svg></div>
-              <span className="nl">חנות</span>
-            </button>
-            <button className="n" type="button" onClick={() => navigate('/student/missions')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="5" y="8" width="18" height="20" rx="2" fill="#7c3aed"/><polygon points="23,8 26,6 26,26 23,28" fill="#4c1d95" opacity="0.95"/><polygon points="5,8 8,6 26,6 23,8" fill="#a78bfa"/><rect x="11" y="5" width="8" height="5" rx="2" fill="#c4b5fd"/><line x1="8" y1="14" x2="18" y2="14" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round"/><line x1="8" y1="18" x2="16" y2="18" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round"/></svg></div>
-              <span className="nl">משימות</span>
-            </button>
-            <button className="n" type="button" onClick={() => navigate('/student/profile')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="3" y="9" width="22" height="16" rx="2" fill="#a78bfa"/><polygon points="25,9 28,7 28,23 25,25" fill="#5b21b6" opacity="0.9"/><polygon points="3,9 6,7 28,7 25,9" fill="#7c3aed"/><circle cx="11" cy="17" r="5" fill="#7c3aed"/><circle cx="11" cy="15" r="2.2" fill="#c4b5fd"/><path d="M6.5 22 Q11 19 15.5 22" fill="#c4b5fd"/></svg></div>
-              <span className="nl">פרופיל</span>
-            </button>
-            <button className="n act" type="button" onClick={() => navigate('/student/updates')}>
-              <div className="nd"><StudentNavUpdatesIcon unreadCount={unreadCount} /></div>
-              <span className="nl">עדכונים</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

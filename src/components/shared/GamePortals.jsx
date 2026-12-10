@@ -7,51 +7,73 @@ export const GAME_PORTAL_STYLES = `
     z-index: 10;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
     margin: 4px 14px 10px;
     direction: rtl;
   }
 
   .game-portal {
     position: relative;
-    border-radius: 18px;
-    padding: 14px 14px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 20px;
+    padding: 14px 14px 14px 12px;
     cursor: pointer;
-    overflow: hidden;
+    overflow: visible;
     isolation: isolate;
-    transition: transform 0.22s ease, box-shadow 0.22s ease;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
   }
   .game-portal:active { transform: scale(0.985); }
+
+  .game-portal-shell {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    pointer-events: none;
+  }
 
   .game-portal-bg {
     position: absolute;
     inset: 0;
-    z-index: 0;
-    opacity: 0.9;
+    opacity: 1;
+  }
+  .game-portal-glow {
+    position: absolute;
+    inset: -20%;
+    pointer-events: none;
+    opacity: 0.55;
+    filter: blur(18px);
   }
   .game-portal-grid {
     position: absolute;
     inset: 0;
-    z-index: 1;
     pointer-events: none;
-    opacity: 0.12;
+    opacity: 0.14;
     background-image:
-      linear-gradient(rgba(255,255,255,0.35) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.35) 1px, transparent 1px);
-    background-size: 18px 18px;
-    mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+      linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px);
+    background-size: 16px 16px;
+    mask-image: linear-gradient(to bottom, black 30%, transparent 100%);
+  }
+  .game-portal-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(120deg, rgba(255,255,255,0.18) 0%, transparent 28%, transparent 72%, rgba(255,255,255,0.06) 100%);
   }
   .game-portal-scan {
     position: absolute;
     left: 0; right: 0;
-    height: 40%;
-    z-index: 2;
+    height: 42%;
     pointer-events: none;
-    background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.06), transparent);
-    animation: portalScan 3.5s ease-in-out infinite;
+    background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.08), transparent);
+    animation: portalScan 3.6s ease-in-out infinite;
   }
   @keyframes portalScan {
-    0%, 100% { top: -40%; opacity: 0; }
+    0%, 100% { top: -42%; opacity: 0; }
     15% { opacity: 1; }
     50% { top: 100%; opacity: 1; }
     85% { opacity: 0; }
@@ -59,8 +81,8 @@ export const GAME_PORTAL_STYLES = `
 
   .game-portal-corner {
     position: absolute;
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     z-index: 3;
     pointer-events: none;
   }
@@ -74,93 +96,75 @@ export const GAME_PORTAL_STYLES = `
     z-index: 4;
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    min-height: 92px;
   }
 
-  .game-portal-badge {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
+  .game-portal-art {
+    position: relative;
+    width: 92px;
+    height: 92px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 26px;
-    flex-shrink: 0;
-    position: relative;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+    margin-inline-start: -4px;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,0.45));
+    animation: artFloat 3.4s ease-in-out infinite;
   }
-  .game-portal-badge::after {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    border-radius: 16px;
-    border: 1px solid rgba(255,255,255,0.15);
-    animation: badgePulse 2s ease-in-out infinite;
+  .game-portal-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    transform: scale(1.08);
   }
-  @keyframes badgePulse {
-    0%, 100% { opacity: 0.4; transform: scale(1); }
-    50% { opacity: 1; transform: scale(1.04); }
+  .game-portal-voltage .game-portal-art img {
+    transform: scale(1.85);
+  }
+  @keyframes artFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
   }
 
-  .game-portal-info { flex: 1; min-width: 0; text-align: right; }
+  .game-portal-info { flex: 1; min-width: 0; text-align: right; padding-inline-end: 2px; }
   .game-portal-tag {
     display: inline-block;
-    font-size: 7px;
+    font-size: 13px;
     font-weight: 900;
-    letter-spacing: 2px;
-    padding: 3px 8px;
+    letter-spacing: 0.3px;
+    padding: 5px 11px;
     border-radius: 999px;
-    margin-bottom: 5px;
-  }
-  .game-portal-title {
-    font-size: 15px;
-    font-weight: 900;
-    letter-spacing: 0.5px;
+    margin-bottom: 6px;
     line-height: 1.2;
-    margin-bottom: 2px;
   }
   .game-portal-sub {
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 2px;
-    opacity: 0.75;
-  }
-
-  .game-portal-footer {
-    position: relative;
-    z-index: 4;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .game-portal-stat {
-    font-size: 10px;
-    font-weight: 700;
-    color: rgba(200, 210, 255, 0.65);
-    white-space: nowrap;
-  }
-  .game-portal-stat span {
-    font-size: 12px;
-    font-weight: 900;
+    opacity: 0.8;
   }
 
   .game-portal-cta {
+    position: relative;
+    z-index: 4;
     flex-shrink: 0;
+    align-self: center;
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 10px 16px;
-    border-radius: 999px;
-    border: none;
+    padding: 11px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.18);
     cursor: pointer;
     font-family: 'Orbitron', sans-serif;
     font-size: 10px;
     font-weight: 900;
     letter-spacing: 0.5px;
     color: #fff;
-    position: relative;
     overflow: hidden;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
@@ -181,30 +185,32 @@ export const GAME_PORTAL_STYLES = `
   .game-portal-cta:active { transform: scale(0.96); }
 
   .game-portal-cyber {
-    border: 1px solid rgba(0, 200, 255, 0.45);
-    box-shadow: 0 0 24px rgba(0, 200, 255, 0.12), inset 0 0 30px rgba(79, 70, 229, 0.08);
+    border: 1px solid rgba(0, 200, 255, 0.5);
+    box-shadow:
+      0 0 0 1px rgba(99, 102, 241, 0.18),
+      0 12px 28px rgba(0, 0, 0, 0.35),
+      0 0 28px rgba(0, 200, 255, 0.16);
   }
   .game-portal-cyber:hover {
-    box-shadow: 0 0 32px rgba(0, 200, 255, 0.22), inset 0 0 40px rgba(79, 70, 229, 0.12);
+    box-shadow:
+      0 0 0 1px rgba(99, 102, 241, 0.28),
+      0 14px 34px rgba(0, 0, 0, 0.4),
+      0 0 36px rgba(0, 200, 255, 0.28);
   }
   .game-portal-cyber .game-portal-bg {
-    background: linear-gradient(145deg, rgba(0, 40, 80, 0.85) 0%, rgba(30, 10, 60, 0.9) 55%, rgba(5, 5, 20, 0.95) 100%);
+    background:
+      radial-gradient(120% 90% at 15% 20%, rgba(0, 200, 255, 0.28) 0%, transparent 55%),
+      linear-gradient(145deg, rgba(0, 34, 72, 0.96) 0%, rgba(28, 12, 68, 0.96) 52%, rgba(5, 6, 22, 0.98) 100%);
   }
-  .game-portal-cyber .game-portal-corner { border-color: rgba(0, 200, 255, 0.7); }
-  .game-portal-cyber .game-portal-badge {
-    background: linear-gradient(135deg, rgba(0, 200, 255, 0.25), rgba(79, 70, 229, 0.35));
-    border: 1px solid rgba(0, 200, 255, 0.4);
-    box-shadow: 0 0 18px rgba(0, 200, 255, 0.25);
+  .game-portal-cyber .game-portal-glow {
+    background: radial-gradient(circle at 20% 40%, rgba(0, 200, 255, 0.55), transparent 60%);
   }
+  .game-portal-cyber .game-portal-corner { border-color: rgba(0, 220, 255, 0.85); }
   .game-portal-cyber .game-portal-tag {
-    color: #00c8ff;
-    background: rgba(0, 200, 255, 0.12);
-    border: 1px solid rgba(0, 200, 255, 0.35);
-    box-shadow: 0 0 10px rgba(0, 200, 255, 0.15);
-  }
-  .game-portal-cyber .game-portal-title {
-    color: #e8f8ff;
-    text-shadow: 0 0 14px rgba(0, 200, 255, 0.45);
+    color: #7df3ff;
+    background: rgba(0, 200, 255, 0.14);
+    border: 1px solid rgba(0, 200, 255, 0.4);
+    box-shadow: 0 0 12px rgba(0, 200, 255, 0.2);
   }
   .game-portal-cyber .game-portal-sub { color: #67e8f9; }
   .game-portal-cyber .game-portal-stat span {
@@ -212,121 +218,177 @@ export const GAME_PORTAL_STYLES = `
     text-shadow: 0 0 8px rgba(0, 230, 118, 0.4);
   }
   .game-portal-cyber .game-portal-cta {
-    background: linear-gradient(135deg, #00c8ff 0%, #6366f1 50%, #7c3aed 100%);
-    box-shadow: 0 0 18px rgba(0, 200, 255, 0.45), 0 4px 14px rgba(0, 0, 0, 0.35);
+    background: linear-gradient(135deg, #00c8ff 0%, #6366f1 52%, #7c3aed 100%);
+    box-shadow: 0 0 18px rgba(0, 200, 255, 0.45), 0 6px 16px rgba(0, 0, 0, 0.35);
   }
 
   .game-portal-voltage {
-    border: 1px solid rgba(0, 229, 160, 0.45);
-    box-shadow: 0 0 24px rgba(0, 229, 160, 0.1), inset 0 0 30px rgba(4, 120, 87, 0.1);
+    border: 1px solid rgba(255, 196, 70, 0.42);
+    box-shadow:
+      0 0 0 1px rgba(0, 229, 160, 0.12),
+      0 12px 28px rgba(0, 0, 0, 0.35),
+      0 0 28px rgba(255, 180, 40, 0.12);
   }
   .game-portal-voltage:hover {
-    box-shadow: 0 0 32px rgba(0, 229, 160, 0.22), inset 0 0 40px rgba(4, 120, 87, 0.15);
+    box-shadow:
+      0 0 0 1px rgba(0, 229, 160, 0.2),
+      0 14px 34px rgba(0, 0, 0, 0.4),
+      0 0 36px rgba(255, 196, 70, 0.22);
   }
   .game-portal-voltage .game-portal-bg {
-    background: linear-gradient(145deg, rgba(0, 50, 35, 0.88) 0%, rgba(4, 30, 25, 0.92) 55%, rgba(3, 8, 12, 0.95) 100%);
+    background:
+      radial-gradient(120% 90% at 15% 25%, rgba(255, 196, 70, 0.22) 0%, transparent 55%),
+      linear-gradient(145deg, rgba(28, 18, 4, 0.96) 0%, rgba(4, 34, 28, 0.96) 52%, rgba(3, 10, 12, 0.98) 100%);
   }
-  .game-portal-voltage .game-portal-corner { border-color: rgba(0, 229, 160, 0.7); }
-  .game-portal-voltage .game-portal-badge {
-    background: linear-gradient(135deg, rgba(0, 229, 160, 0.22), rgba(16, 185, 129, 0.3));
-    border: 1px solid rgba(0, 229, 160, 0.45);
-    box-shadow: 0 0 18px rgba(0, 229, 160, 0.25);
+  .game-portal-voltage .game-portal-glow {
+    background: radial-gradient(circle at 22% 45%, rgba(255, 196, 70, 0.45), transparent 62%);
   }
+  .game-portal-voltage .game-portal-corner { border-color: rgba(255, 210, 90, 0.85); }
   .game-portal-voltage .game-portal-tag {
-    color: #00e5a0;
-    background: rgba(0, 229, 160, 0.1);
-    border: 1px solid rgba(0, 229, 160, 0.35);
-    box-shadow: 0 0 10px rgba(0, 229, 160, 0.15);
+    color: #ffe08a;
+    background: rgba(255, 196, 70, 0.12);
+    border: 1px solid rgba(255, 196, 70, 0.4);
+    box-shadow: 0 0 12px rgba(255, 196, 70, 0.18);
   }
-  .game-portal-voltage .game-portal-title {
-    color: #eafff5;
-    text-shadow: 0 0 14px rgba(0, 229, 160, 0.4);
-  }
-  .game-portal-voltage .game-portal-sub { color: #6ee7b7; }
+  .game-portal-voltage .game-portal-sub { color: #86efac; }
   .game-portal-voltage .game-portal-stat span {
     color: #00e5a0;
     text-shadow: 0 0 8px rgba(0, 229, 160, 0.45);
   }
   .game-portal-voltage .game-portal-cta {
-    background: linear-gradient(135deg, #00e5a0 0%, #10b981 50%, #047857 100%);
-    box-shadow: 0 0 18px rgba(0, 229, 160, 0.4), 0 4px 14px rgba(0, 0, 0, 0.35);
+    background: linear-gradient(135deg, #fbbf24 0%, #10b981 55%, #047857 100%);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.35), 0 6px 16px rgba(0, 0, 0, 0.35);
   }
+
+  .game-portals.game-portals-compact {
+    margin: 0 20px 18px;
+    gap: 12px;
+  }
+  .game-portals-compact .game-portal {
+    min-height: 76px;
+    padding: 8px 12px;
+    border-radius: 16px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .game-portals-compact .game-portal-shell { border-radius: 16px; }
+  .game-portals-compact .game-portal-content {
+    min-height: 0;
+    gap: 8px;
+  }
+  .game-portals-compact .game-portal-art {
+    width: 58px;
+    height: 58px;
+    margin-inline-start: 0;
+    animation: none;
+  }
+  .game-portals-compact .game-portal-art img { transform: scale(1.04); }
+  .game-portals-compact .game-portal-voltage .game-portal-art img { transform: scale(1.65); }
+  .game-portals-compact .game-portal-tag {
+    font-size: 12px;
+    padding: 3px 8px;
+    margin-bottom: 3px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .game-portals-compact .game-portal-sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .game-portals-compact .game-portal-cta {
+    padding: 8px 12px;
+    font-size: 11px;
+    border-radius: 12px;
+  }
+  .game-portals-compact .game-portal-corner { width: 10px; height: 10px; }
+  .game-portals-compact .game-portal-corner.tl { top: 6px; left: 6px; }
+  .game-portals-compact .game-portal-corner.tr { top: 6px; right: 6px; }
+  .game-portals-compact .game-portal-corner.bl { bottom: 6px; left: 6px; }
+  .game-portals-compact .game-portal-corner.br { bottom: 6px; right: 6px; }
 `;
+
+function PortalArt({ src, alt }) {
+  return (
+    <div className="game-portal-art" aria-hidden>
+      <img src={src} alt={alt} draggable={false} />
+    </div>
+  );
+}
 
 export default function GamePortals({
   playerXp = 0,
   cyberGamePath = '/student/game',
   lightsGamePath = '/student/games/lights',
+  compact = false,
 }) {
   const navigate = useNavigate();
 
   return (
     <>
       <style>{GAME_PORTAL_STYLES}</style>
-      <div className="game-portals">
+      <div className={`game-portals${compact ? ' game-portals-compact' : ''}`}>
         <div className="game-portal game-portal-cyber" onClick={() => navigate(cyberGamePath)}>
-          <div className="game-portal-bg" />
-          <div className="game-portal-grid" />
-          <div className="game-portal-scan" />
-          <div className="game-portal-corner tl" />
-          <div className="game-portal-corner tr" />
-          <div className="game-portal-corner bl" />
-          <div className="game-portal-corner br" />
+          <div className="game-portal-shell">
+            <div className="game-portal-bg" />
+            <div className="game-portal-glow" />
+            <div className="game-portal-grid" />
+            <div className="game-portal-sheen" />
+            <div className="game-portal-scan" />
+            <div className="game-portal-corner tl" />
+            <div className="game-portal-corner br" />
+          </div>
 
           <div className="game-portal-content">
-            <div className="game-portal-badge">🕹️</div>
+            <PortalArt src="/game-matrix-ui.png" alt="" />
             <div className="game-portal-info">
-              <div className="game-portal-tag">LIVE ARENA</div>
-              <div className="game-portal-title">זירת הסייבר</div>
+              <div className="game-portal-tag">זירת הסייבר</div>
               <div className="game-portal-sub">MATRIX RUNNER</div>
             </div>
           </div>
 
-          <div className="game-portal-footer">
-            <div className="game-portal-stat">שיא חודשי: <span>{playerXp} XP</span></div>
-            <button
-              className="game-portal-cta"
-              type="button"
-              onClick={(e) => { e.stopPropagation(); navigate(cyberGamePath); }}
-            >
-              <span>כנס למשחק</span>
-              <i className="ti ti-player-play-filled" />
-            </button>
-          </div>
+          <button
+            className="game-portal-cta"
+            type="button"
+            onClick={(e) => { e.stopPropagation(); navigate(cyberGamePath); }}
+          >
+            <span>כנס למשחק</span>
+            <i className="ti ti-player-play-filled" />
+          </button>
         </div>
 
         <div
           className="game-portal game-portal-voltage"
           onClick={() => navigate(lightsGamePath)}
         >
-          <div className="game-portal-bg" />
-          <div className="game-portal-grid" />
-          <div className="game-portal-scan" />
-          <div className="game-portal-corner tl" />
-          <div className="game-portal-corner tr" />
-          <div className="game-portal-corner bl" />
-          <div className="game-portal-corner br" />
+          <div className="game-portal-shell">
+            <div className="game-portal-bg" />
+            <div className="game-portal-glow" />
+            <div className="game-portal-grid" />
+            <div className="game-portal-sheen" />
+            <div className="game-portal-scan" />
+            <div className="game-portal-corner tl" />
+            <div className="game-portal-corner br" />
+          </div>
 
           <div className="game-portal-content">
-            <div className="game-portal-badge">⚡</div>
+            <PortalArt src="/game-circuit-ui.png" alt="" />
             <div className="game-portal-info">
-              <div className="game-portal-tag">HIGH VOLTAGE</div>
-              <div className="game-portal-title">סייבוט · מתח גבוה</div>
+              <div className="game-portal-tag">סייבוט מתח גבוה</div>
               <div className="game-portal-sub">CIRCUIT CHALLENGE</div>
             </div>
           </div>
 
-          <div className="game-portal-footer">
-            <div className="game-portal-stat">סטטוס: <span>מעגל פתוח</span></div>
-            <button
-              className="game-portal-cta"
-              type="button"
-              onClick={(e) => { e.stopPropagation(); navigate(lightsGamePath); }}
-            >
-              <span>כנס למשחק</span>
-              <i className="ti ti-player-play-filled" />
-            </button>
-          </div>
+          <button
+            className="game-portal-cta"
+            type="button"
+            onClick={(e) => { e.stopPropagation(); navigate(lightsGamePath); }}
+          >
+            <span>כנס למשחק</span>
+            <i className="ti ti-player-play-filled" />
+          </button>
         </div>
       </div>
     </>

@@ -6,8 +6,8 @@ import { supabase } from '../../supabaseClient';
 
 // מייבאים את הלוגו של אראגון לעיצוב העליון המשותף
 import aragonLogo from '../../assets/aragonlogo.png';
-import StudentNavUpdatesIcon from '../../components/student/StudentNavUpdatesIcon';
-import { useStudentUnreadUpdates } from '../../hooks/useStudentUnreadUpdates';
+import { AuroraCard } from '../../components/ui/aurora-card';
+import { StudentTopFade } from '../../components/student/StudentTopFade';
 import { getLoggedUser } from '../../utils/authStorage';
 import { getPushPermissionStatus, registerForPushNotifications } from '../../hooks/usePushNotifications';
 import { useAuth } from '../../context/AuthContext';
@@ -15,12 +15,11 @@ import { useAuth } from '../../context/AuthContext';
 export default function StudentProfile() {
   const navigate = useNavigate();
   const { logoutContext } = useAuth();
-  const unreadUpdates = useStudentUnreadUpdates();
 
   // Functional application states - מחוברים לשרת
   const [balance, setBalance] = useState(0);
-  const [stars, setStars] = useState([]);
-  const [selectedAvatar, setSelectedAvatar] = useState('🤖');
+  const DEFAULT_AVATAR = '/instructor-avatar.png';
+  const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATAR);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -79,7 +78,7 @@ export default function StudentProfile() {
     unsupported: 'זמין רק באפליקציה המותקנת',
   }[pushStatus] || pushStatus;
 
-  const avatarOptions = ['🤖', '🎮', '🦾', '👾', '🚀', '🦁', '⚡', '🐉', '🌀', '💎', '🔥', '🎯'];
+  const avatarOptions = [DEFAULT_AVATAR, '🤖', '🎮', '🦾', '👾', '🚀', '🦁', '⚡', '🐉', '🌀', '💎', '🔥', '🎯'];
 
   // משיכת פרטי הפרופיל, הקבוצה וההיסטוריה של התלמיד מהענן
   useEffect(() => {
@@ -185,22 +184,6 @@ export default function StudentProfile() {
     setIsPlaying(!globalAudio.paused);
   };
 
-  // Stars background loop effect
-  useEffect(() => {
-    const generatedStars = Array.from({ length: 45 }).map((_, i) => {
-      const size = Math.random() * 2 + 0.5;
-      return {
-        id: i,
-        size: `${size}px`,
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        duration: `${(Math.random() * 3 + 1.5).toFixed(1)}s`,
-        delay: `${(Math.random() * 3).toFixed(1)}s`,
-      };
-    });
-    setStars(generatedStars);
-  }, []);
-
   const handleTogglePwd = () => {
     setPwdOpen(!pwdOpen);
     setOldInput('');
@@ -251,9 +234,9 @@ export default function StudentProfile() {
     }
   };
 
-  const executeLogout = () => {
-    logoutContext();
+  const executeLogout = async () => {
     setShowLogoutModal(false);
+    await logoutContext();
     navigate('/', { replace: true });
   };
 
@@ -264,7 +247,7 @@ export default function StudentProfile() {
         @import url('https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css');
         
         .profile-main-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #050a14; width: 100%; }
-        .app { width: 380px; background: #05010f; font-family: 'Orbitron', sans-serif; position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: 24px; min-height: 700px; height: 100vh; height: 100dvh; max-height: 100dvh; box-shadow: 0 0 60px rgba(124,58,237,.3); }
+        .app { width: 380px; background-color: #05010f; background-image: linear-gradient(180deg, rgba(5, 1, 15, 0.62) 0%, rgba(5, 1, 15, 0.28) 42%, rgba(5, 1, 15, 0.08) 100%), url('/student-bg.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; font-family: 'Orbitron', sans-serif; position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: 24px; min-height: 700px; height: 100vh; height: 100dvh; max-height: 100dvh; box-shadow: 0 0 60px rgba(124,58,237,.3); }
         .gl { position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .05; background-image: linear-gradient(rgba(120,80,255,.6) 1px,transparent 1px), linear-gradient(90deg,rgba(120,80,255,.6) 1px,transparent 1px); background-size: 40px 40px; animation: gm 8s linear infinite; }
         @keyframes gm { from{background-position:0 0} to{background-position:40px 40px} }
         .stars { position:absolute; inset:0; pointer-events:none; z-index:0; }
@@ -280,13 +263,11 @@ export default function StudentProfile() {
           right: 0;
           width: 100%;
           z-index: 100;
-          background: rgba(10, 3, 28, 0.97);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          border-bottom: 1px solid rgba(124,58,237,0.45);
+          background: transparent;
+          border-bottom: none;
           padding: max(env(safe-area-inset-top, 0px), 10px) 16px 12px;
-          overflow: hidden;
-          box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+          overflow: visible;
+          box-shadow: none;
         }
         .top-banner-row {
           display: flex;
@@ -382,19 +363,19 @@ export default function StudentProfile() {
         .fu { animation:fu .45s ease forwards; opacity:0 }
         .fu:nth-child(1){animation-delay:.04s}.fu:nth-child(2){animation-delay:.11s}.fu:nth-child(3){animation-delay:.18s}
         .fu:nth-child(4){animation-delay:.25s}.fu:nth-child(5){animation-delay:.32s}.fu:nth-child(6){animation-delay:.39s}
-        .avs { display:flex; flex-direction:column; align-items:center; margin-bottom:18px }
+        .avs { display:flex; flex-direction:column; align-items:center; margin-top:52px; margin-bottom:18px }
         .avw { position:relative; width:90px; height:90px; margin-bottom:12px }
-        .avi { width:90px; height:90px; border-radius:50%; border:3px solid rgba(124,58,237,.6); box-shadow:0 0 22px rgba(124,58,237,.45),0 0 44px rgba(56,189,248,.15); font-size:42px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#1a0545,#0f0328); cursor:pointer; transition:box-shadow .25s; user-select:none }
+        .avi { width:90px; height:90px; border-radius:50%; border:3px solid rgba(124,58,237,.6); box-shadow:0 0 22px rgba(124,58,237,.45),0 0 44px rgba(56,189,248,.15); font-size:42px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#1a0545,#0f0328); cursor:pointer; transition:box-shadow .25s; user-select:none; overflow:hidden }
         .avi:hover { box-shadow:0 0 30px rgba(124,58,237,.75),0 0 55px rgba(56,189,248,.28) }
+        .avi-photo { width:100%; height:100%; object-fit:cover; display:block }
         .aeb { position:absolute; bottom:0; right:0; width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,#7c3aed,#4f46e5); border:2px solid #05010f; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .15s; box-shadow:0 0 10px rgba(124,58,237,.5) }
         .aeb:hover { transform:scale(1.12) }
         .aeb svg { width:14px; height:14px; stroke:white; strokeWidth:2; fill:none; stroke-linecap:round; stroke-linejoin:round }
-        .sname { font-size:20px; font-weight:900; color:#e0d7ff; text-shadow:0 0 22px rgba(124,58,237,.65); letter-spacing:1px; margin-bottom:4px }
-        .utag { font-size:10px; color:rgba(167,139,250,.6); letter-spacing:2px; margin-bottom:8px; direction: ltr; }
-        .gpill { display:flex; align-items:center; gap:6px; background:rgba(124,58,237,.12); border:1px solid rgba(124,58,237,.3); border-radius:20px; padding:6px 14px; cursor:pointer; transition:all .2s; direction: rtl; }
+        .sname { font-size:20px; font-weight:900; color:#e0d7ff; text-shadow:0 0 22px rgba(124,58,237,.65); letter-spacing:1px; margin-bottom:12px; font-family:'Exo 2',sans-serif }
+        .gpill { display:flex; align-items:center; gap:6px; background:rgba(12,6,32,.42); border:1px solid rgba(167,139,250,.38); border-radius:14px; padding:8px 14px; cursor:pointer; transition:all .2s; direction: rtl; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:inset 0 0 0 0.5px rgba(255,255,255,.06) }
         .gpill:hover { background:rgba(124,58,237,.22); border-color:rgba(167,139,250,.6); box-shadow:0 0 12px rgba(124,58,237,.3) }
-        .gpill svg { width:14px; height:14px; stroke:#a78bfa; strokeWidth:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0 }
-        .gpill span { font-size:10px; color:#a78bfa; letter-spacing:1px }
+        .gpill svg { width:14px; height:14px; stroke:#a78bfa; stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0 }
+        .gpill span { font-family:'Exo 2',sans-serif; font-size:11px; font-weight:600; color:#c4b5fd; letter-spacing:0 }
         .gpill-arrow { font-size:10px; color:rgba(167,139,250,.5); margin-right:4px }
         .sr { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; direction: rtl; }
         .sc { border-radius:14px; padding:14px 12px; text-align:center; position:relative; overflow:hidden }
@@ -459,66 +440,173 @@ export default function StudentProfile() {
         .ha.e { color:#4ade80 }
         .ha.s { color:#fbbf24 }
 
-        /* 🟢 פרימיום: מרכוז מוחלט ואבסולוטי של מסך המודאל בתוך ה-App Wrapper */
-        .modal-ov { 
-          position: absolute; 
-          inset: 0; 
-          z-index: 150; 
-          background: rgba(4, 2, 10, 0.85); 
-          display: flex; 
-          align-items: center; 
-          justify-content: center; 
-          padding: 16px; 
-          animation: fadein 0.2s ease forwards;
+        .modal-ov {
+          position: absolute;
+          inset: 0;
+          z-index: 150;
+          background: rgba(5, 1, 15, 0.72);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 18px;
+          animation: fadein 0.22s ease forwards;
         }
         @keyframes fadein { from{opacity:0} to{opacity:1} }
-        
-        /* 🟢 פרימיום: תיבה צפה, ריבועית וממורכזת ללא תלות בתחתית */
-        .modal-box { 
-          background: linear-gradient(160deg,#0c0225,#140535,#0a0118); 
-          border: 1px solid rgba(124,58,237,.5); 
-          border-radius: 20px; 
-          padding: 0; 
-          width: 330px; 
-          max-width: 100%; 
-          max-height: 80%; 
-          overflow: hidden; 
-          animation: popin 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-          box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+
+        .modal-box {
+          position: relative;
+          width: 100%;
+          max-width: 320px;
+          max-height: 78%;
+          overflow: hidden;
+          border-radius: 22px;
+          border: 1px solid rgba(167, 139, 250, 0.38);
+          background: rgba(12, 6, 32, 0.72);
+          box-shadow:
+            inset 0 0 0 0.5px rgba(255,255,255,0.07),
+            0 18px 40px rgba(0,0,0,0.45),
+            0 0 28px rgba(124, 58, 237, 0.18);
+          backdrop-filter: blur(18px) saturate(1.3);
+          -webkit-backdrop-filter: blur(18px) saturate(1.3);
+          animation: popin 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        @keyframes popin { from{transform:scale(0.88);opacity:0} to{transform:scale(1);opacity:1} }
-        
-        .modal-handle { display:none; }
-        
-        /* 🟢 פרימיום: פדינג עליון תקין לחלוטין של 16px המונע מריחת תוכן למטה */
-        .modal-header { padding: 16px 18px 12px; border-bottom: 1px solid rgba(124,58,237,.2); display: flex; align-items: center; gap: 10px; direction: rtl; }
-        .modal-title { font-size: 13px; font-weight: 700; color: #e0d7ff; letter-spacing: 1px; flex: 1; text-align: right; }
-        .modal-close { width: 32px; height: 32px; border-radius: 50%; background: rgba(124,58,237,.15); border: 1px solid rgba(124,58,237,.3); display: flex; align-items: center; justify-content: center; cursor: pointer; color: #a78bfa; font-size: 16px; transition: all .2s; flex-shrink: 0 }
-        .modal-close:hover { background: rgba(124,58,237,.3); color: #e0d7ff }
-        .modal-body { padding: 16px 18px 24px; overflow-y: auto; max-height: 60vh; scrollbar-width: none; direction: rtl; }
+        .modal-box::before {
+          content: '';
+          position: absolute;
+          inset: 0 auto auto 0;
+          width: 100%;
+          height: 90px;
+          pointer-events: none;
+          background: radial-gradient(ellipse at 70% 0%, rgba(124,58,237,0.28), transparent 70%);
+        }
+        @keyframes popin { from{transform:translateY(10px) scale(0.96);opacity:0} to{transform:translateY(0) scale(1);opacity:1} }
+
+        .modal-header {
+          position: relative;
+          z-index: 1;
+          padding: 18px 16px 14px;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          direction: rtl;
+          border-bottom: 1px solid rgba(167,139,250,0.18);
+        }
+        .modal-title {
+          flex: 1;
+          margin: 0;
+          font-family: 'Exo 2', sans-serif;
+          font-size: 16px;
+          font-weight: 800;
+          color: #f5f0ff;
+          text-align: right;
+          letter-spacing: 0;
+        }
+        .modal-close {
+          width: 34px;
+          height: 34px;
+          border-radius: 12px;
+          background: rgba(255,255,255,0.05);
+          border: 1px solid rgba(167,139,250,0.28);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: #c4b5fd;
+          font-size: 15px;
+          transition: all .2s;
+          flex-shrink: 0;
+        }
+        .modal-close:hover { background: rgba(124,58,237,.28); color: #fff }
+        .modal-body {
+          position: relative;
+          z-index: 1;
+          padding: 12px 14px 18px;
+          overflow-y: auto;
+          max-height: 58vh;
+          scrollbar-width: none;
+          direction: rtl;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
         .modal-body::-webkit-scrollbar { display: none }
-        .info-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(124,58,237,.12); text-align: right; }
-        .info-row:last-child { border-bottom: none }
-        .info-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 17px }
-        .info-icon.purple { background: rgba(124,58,237,.18); border: 1px solid rgba(124,58,237,.3) }
-        .info-icon.blue { background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.25) }
-        .info-icon.gold { background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.25) }
-        .info-icon.green { background: rgba(74,222,128,.1); border: 1px solid rgba(74,222,128,.2) }
-        .info-content { flex: 1 }
-        .info-label { font-size: 8.5px; color: rgba(167,139,250,.55); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
-        .info-value { font-size: 12px; font-weight: 700; color: #e0d7ff; letter-spacing: .5px }
-        .info-sub { font-size: 9.5px; color: rgba(196,181,253,.6); margin-top: 2px }
-        .age-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-        .age-chip { background: rgba(124,58,237,.15); border: 1px solid rgba(124,58,237,.3); border-radius: 20px; padding: 3px 10px; font-size: 9px; color: #a78bfa; letter-spacing: .5px }
+        .info-row {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 12px;
+          border-radius: 14px;
+          text-align: right;
+          background: rgba(0,0,0,0.18);
+          border: 1px solid rgba(167,139,250,0.16);
+        }
+        .info-icon {
+          width: 38px;
+          height: 38px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .info-icon svg {
+          width: 18px;
+          height: 18px;
+          stroke: currentColor;
+          fill: none;
+          stroke-width: 1.9;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+        }
+        .info-icon.purple { background: linear-gradient(145deg, rgba(139,92,246,.35), rgba(99,102,241,.25)); color: #ddd6fe; border: 1px solid rgba(167,139,250,.28) }
+        .info-icon.blue { background: linear-gradient(145deg, rgba(56,189,248,.28), rgba(99,102,241,.22)); color: #a5f3fc; border: 1px solid rgba(56,189,248,.25) }
+        .info-icon.gold { background: linear-gradient(145deg, rgba(251,191,36,.22), rgba(245,158,11,.16)); color: #fde68a; border: 1px solid rgba(251,191,36,.28) }
+        .info-icon.green { background: linear-gradient(145deg, rgba(52,211,153,.22), rgba(16,185,129,.14)); color: #a7f3d0; border: 1px solid rgba(52,211,153,.25) }
+        .info-content { flex: 1; min-width: 0 }
+        .info-label {
+          font-family: 'Exo 2', sans-serif;
+          font-size: 11px;
+          font-weight: 600;
+          color: rgba(196,181,253,.7);
+          margin-bottom: 3px;
+        }
+        .info-value {
+          font-family: 'Exo 2', sans-serif;
+          font-size: 13px;
+          font-weight: 700;
+          color: #f5f0ff;
+          line-height: 1.35;
+        }
+        .info-sub {
+          font-family: 'Exo 2', sans-serif;
+          font-size: 11px;
+          color: rgba(196,181,253,.65);
+          margin-top: 4px;
+          line-height: 1.4;
+        }
+        .age-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .age-chip {
+          background: rgba(124,58,237,.18);
+          border: 1px solid rgba(167,139,250,.28);
+          border-radius: 10px;
+          padding: 4px 10px;
+          font-family: 'Exo 2', sans-serif;
+          font-size: 10px;
+          font-weight: 600;
+          color: #c4b5fd;
+        }
         
         .apo { position: absolute; inset: 0; z-index: 30; background: rgba(5,1,15,.92); border-radius: 24px; display: flex; align-items: center; justify-content: center; padding: 20px }
         .apb { background: linear-gradient(135deg,#0f0328,#1a0545); border: 1px solid rgba(124,58,237,.55); border-radius: 20px; padding: 22px; width: 100%; box-shadow: 0 0 40px rgba(124,58,237,.3) }
         .apti { font-size: 12px; font-weight: 700; color: #e0d7ff; letter-spacing: 1px; margin-bottom: 4px; text-align: center }
         .apsub2 { font-size: 9px; color: rgba(167,139,250,.55); letter-spacing: 1px; text-align: center; margin-bottom: 16px }
         .apg { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 16px }
-        .apoi { width: 100%; aspect-ratio: 1; border-radius: 50%; font-size: 30px; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(124,58,237,.3); background: rgba(124,58,237,.1); cursor: pointer; transition: all .15s }
+        .apoi { width: 100%; aspect-ratio: 1; border-radius: 50%; font-size: 30px; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(124,58,237,.3); background: rgba(124,58,237,.1); cursor: pointer; transition: all .15s; overflow: hidden }
         .apoi:hover { border-color: rgba(167,139,250,.8); transform: scale(1.08); box-shadow: 0 0 14px rgba(124,58,237,.4) }
         .apoi.sel { border-color: #fbbf24; box-shadow: 0 0 18px rgba(251,191,36,.5); background: rgba(251,191,36,.08) }
+        .apoi-photo { width: 100%; height: 100%; object-fit: cover; display: block }
         .apc { width: 100%; padding: 11px; border-radius: 12px; background: linear-gradient(135deg,rgba(124,58,237,.75),rgba(79,70,229,.75)); border: 1px solid rgba(167,139,250,.4); color: #e0d7ff; font-family: 'Orbitron',sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; transition: all .2s }
         .apc:hover { box-shadow: 0 0 16px rgba(124,58,237,.5) }
         .logout-ov { position: absolute; inset: 0; z-index: 40; background: rgba(5,1,15,.9); border-radius: 24px; display: flex; align-items: center; justify-content: center; padding: 24px }
@@ -541,31 +629,11 @@ export default function StudentProfile() {
       `}</style>
 
       <div className="app" id="app">
-        <div className="sl"></div>
         <div className="nb"></div>
-        <div className="gl"></div>
-        
-        {/* Render Stars */}
-        <div className="stars">
-          {stars.map(s => (
-            <div
-              key={s.id}
-              className="star"
-              style={{
-                width: s.size,
-                height: s.size,
-                left: s.left,
-                top: s.top,
-                '--d': s.duration,
-                animationDelay: s.delay
-              }}
-            />
-          ))}
-        </div>
+        <StudentTopFade />
 
         {/* TOP BAR — לוגו = רדיו, מונה אראגונים */}
         <div className="top-banner">
-          <div className="banner-scan" />
           <div className="top-banner-row">
             <button
               type="button"
@@ -575,14 +643,10 @@ export default function StudentProfile() {
             >
               <div className="logo-halo" />
               <div className="neon-ring" />
-              <div className="neon-ring2"><div className="ring2-dot" /></div>
               <img className="logo-img" src={aragonLogo} alt="Aragon" />
             </button>
 
-            <div className="balance-chip-banner">
-              <span className="bal-num">{balance}</span>
-              <span className="bal-label">אראגונים</span>
-            </div>
+            <AuroraCard balance={balance} />
           </div>
         </div>
 
@@ -592,14 +656,19 @@ export default function StudentProfile() {
           {/* AVATAR HEADER PANEL */}
           <div className="avs fu">
             <div className="avw">
-              <div className="avi" id="avd" onClick={() => setShowAvatarPicker(true)}>{selectedAvatar}</div>
+              <div className="avi" id="avd" onClick={() => setShowAvatarPicker(true)}>
+                {selectedAvatar.startsWith('/') ? (
+                  <img className="avi-photo" src={selectedAvatar} alt="תמונת פרופיל" />
+                ) : (
+                  selectedAvatar
+                )}
+              </div>
               <div className="aeb" onClick={() => setShowAvatarPicker(true)}>
                 <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               </div>
             </div>
             {/* מציג את שם המשתמש הדינמי מהשרת */}
             <div className="sname">{loggedUser}</div>
-            <div className="utag">@{loggedUser}_aragon</div>
             <div className="gpill" onClick={() => setShowGroupModal(true)}>
               <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
               <span>קבוצת {groupInfo.name} · {groupInfo.city}</span>
@@ -713,32 +782,6 @@ export default function StudentProfile() {
           <div style={{ height: '10px' }}></div>
         </div>
 
-        {/* BOTTOM GLOBAL NAVBAR */}
-        <div className="nav">
-          <div className="ni">
-            <button className="n" type="button" onClick={() => navigate('/student')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><polygon points="15,3 27,13 3,13" fill="#7c3aed"/><polygon points="3,13 15,3 15,14" fill="#4c1d95" opacity=".9"/><rect x="6" y="13" width="18" height="13" rx="1" fill="#a78bfa"/><polygon points="24,13 27,10 27,22 24,26" fill="#5b21b6" opacity=".9"/><rect x="12" y="19" width="6" height="7" rx="1" fill="#4c1d95"/><circle cx="17" cy="23" r="1" fill="#c4b5fd"/></svg></div>
-              <span className="nl">בית</span>
-            </button>
-            <button className="n" type="button" onClick={() => navigate('/student/shop')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="5" y="13" width="20" height="14" rx="2" fill="#a78bfa"/><polygon points="25,13 28,11 28,25 25,27" fill="#5b21b6" opacity=".9"/><polygon points="5,13 8,10 28,10 25,13" fill="#7c3aed"/><path d="M10 13 Q10 7 15 7 Q20 7 20 13" fill="none" stroke="#c4b5fd" strokeWidth="2" strokeLinecap="round"/></svg></div>
-              <span className="nl">חנות</span>
-            </button>
-            <button className="n" type="button" onClick={() => navigate('/student/missions')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="5" y="8" width="18" height="20" rx="2" fill="#7c3aed"/><polygon points="23,8 26,6 26,26 23,28" fill="#4c1d95" opacity="0.95"/><polygon points="5,8 8,6 26,6 23,8" fill="#a78bfa"/><rect x="11" y="5" width="8" height="5" rx="2" fill="#c4b5fd"/><line x1="8" y1="14" x2="18" y2="14" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round"/><line x1="8" y1="18" x2="16" y2="18" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round"/></svg></div>
-              <span className="nl">משימות</span>
-            </button>
-            <button className="n act" type="button" onClick={() => navigate('/student/profile')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="3" y="9" width="22" height="16" rx="2" fill="#a78bfa"/><polygon points="25,9 28,7 28,23 25,25" fill="#5b21b6" opacity="0.9"/><polygon points="3,9 6,7 28,7 25,9" fill="#7c3aed"/><circle cx="11" cy="17" r="5" fill="#7c3aed"/><circle cx="11" cy="15" r="2.2" fill="#c4b5fd"/><path d="M6.5 22 Q11 19 15.5 22" fill="#c4b5fd"/></svg></div>
-              <span className="nl">פרופיל</span>
-            </button>
-            <button className="n" type="button" onClick={() => navigate('/student/updates')}>
-              <div className="nd"><StudentNavUpdatesIcon unreadCount={unreadUpdates} /></div>
-              <span className="nl">עדכונים</span>
-            </button>
-          </div>
-        </div>
-
         {/* MODAL: INTERACTIVE AVATAR PICKER */}
         {showAvatarPicker && (
           <div className="apo">
@@ -752,7 +795,11 @@ export default function StudentProfile() {
                     className={`apoi ${a === selectedAvatar ? 'sel' : ''}`}
                     onClick={() => setSelectedAvatar(a)}
                   >
-                    {a}
+                    {a.startsWith('/') ? (
+                      <img className="apoi-photo" src={a} alt="אווטאר" />
+                    ) : (
+                      a
+                    )}
                   </div>
                 ))}
               </div>
@@ -764,59 +811,52 @@ export default function StudentProfile() {
         {/* MODAL: DYNAMIC ROBOTICS GROUP DETAILS FROM CLOUD */}
         {showGroupModal && (
           <div className="modal-ov" onClick={(e) => e.target.className === 'modal-ov' && setShowGroupModal(false)}>
-            <div className="modal-box">
+            <div className="modal-box" role="dialog" aria-modal="true" aria-label="פרטי הקבוצה">
               <div className="modal-header">
-                <div style={{ fontSize: '22px' }}>🤖</div>
-                <div className="modal-title">פרטי הקבוצה שלך</div>
-                <div className="modal-close" onClick={() => setShowGroupModal(false)}>✕</div>
+                <div className="modal-title">פרטי הקבוצה</div>
+                <button type="button" className="modal-close" onClick={() => setShowGroupModal(false)} aria-label="סגור">✕</button>
               </div>
               <div className="modal-body">
                 <div className="info-row">
-                  <div className="info-icon purple">🎯</div>
+                  <div className="info-icon purple" aria-hidden>
+                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                  </div>
                   <div className="info-content">
                     <div className="info-label">סוג חוג</div>
                     <div className="info-value">{groupInfo.name}</div>
                   </div>
                 </div>
                 <div className="info-row">
-                  <div className="info-icon blue">🏙️</div>
+                  <div className="info-icon blue" aria-hidden>
+                    <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  </div>
                   <div className="info-content">
-                    <div className="info-label">עיר מוקד</div>
+                    <div className="info-label">עיר ומיקום</div>
                     <div className="info-value">{groupInfo.city}</div>
+                    <div className="info-sub">{groupInfo.venue}</div>
                   </div>
                 </div>
                 <div className="info-row">
-                  <div className="info-icon purple">📍</div>
-                  <div className="info-content">
-                    <div className="info-label">מיקום ומוקד רשת</div>
-                    <div className="info-value">{groupInfo.venue}</div>
+                  <div className="info-icon gold" aria-hidden>
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                   </div>
-                </div>
-                <div className="info-row">
-                  <div className="info-icon gold">📅</div>
                   <div className="info-content">
-                    <div className="info-label">יום פגישה קבוע</div>
+                    <div className="info-label">יום ושעה</div>
                     <div className="info-value">יום {groupInfo.dayStr}</div>
+                    <div className="info-sub">{groupInfo.timeStr}</div>
                   </div>
                 </div>
-                <div className="info-row">
-                  <div className="info-icon green">🕔</div>
-                  <div className="info-content">
-                    <div className="info-label">שעות פעילות</div>
-                    <div className="info-value">{groupInfo.timeStr}</div>
-                  </div>
-                </div>
-                <div className="info-row">
-                  <div className="info-icon gold">🎓</div>
-                  <div className="info-content">
-                    <div className="info-label">קבוצות גיל משויכות</div>
-                    <div className="info-sub" style={{ marginTop: '8px' }}>כיתות משולבות: {groupInfo.grades}</div>
-                    <div className="age-chips">
-                      <span className="age-chip">שכבה רשת</span>
-                      <span className="age-chip">אראגון אקדמי</span>
+                {groupInfo.grades ? (
+                  <div className="info-row">
+                    <div className="info-icon green" aria-hidden>
+                      <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                    </div>
+                    <div className="info-content">
+                      <div className="info-label">כיתות</div>
+                      <div className="info-value">{groupInfo.grades}</div>
                     </div>
                   </div>
-                </div>
+                ) : null}
               </div>
             </div>
           </div>

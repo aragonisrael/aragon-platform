@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import InstructorHeroHeader, { INSTRUCTOR_HERO_STYLES } from '../../components/instructor/InstructorHeroHeader';
 import { INSTRUCTOR_LAYOUT_STYLES } from '../../components/instructor/instructorLayoutStyles';
 // ייבוא צינור התקשורת ל-Supabase
 import { supabase } from '../../supabaseClient';
 
 export default function InstructorBenefits() {
-  const navigate = useNavigate();
-
   // Toast System State
   const [toast, setToast] = useState({ show: false, message: '' });
 
@@ -16,6 +13,8 @@ export default function InstructorBenefits() {
 
   // State to track accepted challenges live
   const [acceptedChallenges, setAcceptedChallenges] = useState({});
+  const [activeOpen, setActiveOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   // שם המדריך המחובר כרגע במערכת
   const loggedUser = sessionStorage.getItem('aragon_logged_user') || 'guide1';
@@ -105,9 +104,6 @@ export default function InstructorBenefits() {
     fetchInstructorLiveData();
   }, [loggedUser]);
 
-  // חישוב דינמי של אחוז ההתקדמות לעבר היעד החודשי של 1,000 ש"ח
-  const progressPercentage = Math.min(100, Math.round((ilsBalance / 1000) * 100));
-
   // Trigger Toast Notification Feedback Window
   const triggerToast = (msg) => {
     setToast({ show: true, message: msg });
@@ -140,6 +136,44 @@ export default function InstructorBenefits() {
           width: 100%;
         }
 
+        .wallet-card {
+          margin: 14px 16px 0;
+          padding: 16px 16px 18px;
+          direction: rtl;
+          background:
+            radial-gradient(90% 70% at 88% 0%, rgba(125, 211, 252, 0.42) 0%, transparent 58%),
+            radial-gradient(85% 80% at 6% 100%, rgba(167, 139, 250, 0.48) 0%, transparent 60%),
+            linear-gradient(145deg, #1d4ed8 0%, #312e81 48%, #6d28d9 100%) padding-box,
+            linear-gradient(135deg, #7dd3fc 0%, #a78bfa 52%, #8b5cf6 100%) border-box;
+          border: 1px solid transparent;
+          border-radius: 22px;
+          box-shadow: 0 0 20px rgba(99, 102, 241, 0.32), 0 12px 28px rgba(30, 27, 75, 0.4);
+        }
+        .wallet-top { display: flex; align-items: center; justify-content: space-between; direction: ltr; }
+        .wallet-tag { font-size: 12px; font-weight: 700; color: #d4c6ff; background: rgba(96,64,204,.12); border: 1px solid rgba(96,64,204,.2); border-radius: 7px; padding: 4px 10px; }
+        .wallet-money { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #d4c6ff; background: rgba(96,64,204,.16); border: 1px solid rgba(139,92,246,.45); font-size: 18px; box-shadow: 0 0 10px rgba(139,92,246,.35); }
+        .wallet-balance { margin-top: 16px; text-align: center; direction: ltr; font-size: 52px; font-weight: 800; line-height: 1; color: #f7f4ff; letter-spacing: 0; }
+        .wallet-balance span { font-size: 26px; font-weight: 700; margin-left: 4px; color: #d4c6ff; }
+        .wallet-caption { margin-top: 8px; text-align: center; font-size: 15px; font-weight: 700; color: #d4c6ff; }
+        .wallet-folds { padding: 14px 16px 0; display: flex; flex-direction: column; gap: 10px; }
+        .wallet-fold { position: relative; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow: hidden; border: 1px solid transparent; background: radial-gradient(90% 140% at 92% 0%, rgba(125, 211, 252, 0.32) 0%, transparent 58%), radial-gradient(80% 150% at 0% 110%, rgba(167, 139, 250, 0.36) 0%, transparent 62%), linear-gradient(155deg, #1a3578 0%, #24184f 52%, #431d86 100%) padding-box, linear-gradient(135deg, #7dd3fc 0%, #a78bfa 52%, #8b5cf6 100%) border-box; border-radius: 16px; padding: 13px 16px 13px 12px; text-align: right; cursor: pointer; direction: rtl; box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 8px 18px rgba(30, 27, 75, 0.35); }
+        .wallet-fold.open { box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 0 16px rgba(99, 102, 241, 0.38); }
+        .wallet-fold-copy { display: flex; flex-direction: column; min-width: 0; }
+        .wallet-fold-title { display: block; font-size: 16px; font-weight: 800; color: #f4f4fb; }
+        .wallet-fold-sub { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; color: #d4c6ff; }
+        .wallet-fold-arrow { width: 22px; height: 22px; flex-shrink: 0; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); filter: drop-shadow(0 0 5px rgba(0, 212, 255, 0.55)); }
+        .wallet-fold.open .wallet-fold-arrow { transform: rotate(180deg); }
+        .wallet-reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.95s cubic-bezier(0.22, 1, 0.36, 1); }
+        .wallet-reveal.open { grid-template-rows: 1fr; }
+        .wallet-reveal-inner { min-height: 0; overflow: hidden; }
+        .wallet-panel { padding-top: 10px; transform: translateY(-8px); opacity: 0; transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease; }
+        .wallet-reveal.open .wallet-panel { transform: translateY(0); opacity: 1; }
+        .wallet-reveal:not(.open) .wallet-reveal-inner { pointer-events: none; }
+        .wallet-panel .challenge-card, .wallet-panel .hist-card { margin: 0 0 10px; }
+        .wallet-empty { padding: 16px 4px 6px; text-align: center; color: #d4c6ff; font-size: 13px; font-weight: 600; }
+        @media (prefers-reduced-motion: reduce) {
+          .wallet-reveal, .wallet-panel, .wallet-fold-arrow { transition: none; }
+        }
         .bonus-hero { margin: 14px 16px 0; background: linear-gradient(145deg,#100c00,#0c0900); border: 1px solid #3a2e06; border-radius: 20px; padding: 22px 20px 18px; position: relative; overflow: hidden; direction: rtl; text-align: right; }
         .bonus-hero::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg,transparent,#c08010,#ffe060,#f0b020,transparent); }
         .bonus-hero::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% -20%,rgba(200,160,20,.08) 0%,transparent 70%); pointer-events: none; }
@@ -268,85 +302,99 @@ export default function InstructorBenefits() {
         {/* MAIN CONTAINER CONTENT SCROLL */}
         <div className="content-scroll">
 
-          <div className="bonus-hero">
-            <div className="bonus-label-small">בונוס מצטבר החודש</div>
-            <div className="bonus-subtitle">מאי 2026 · {challenges.length} אתגרים זמינים</div>
-            <div className="bonus-amount-row">
-              <div className="bonus-amount">{ilsBalance}</div>
-              <div className="bonus-shekel">₪</div>
+          <div className="wallet-card">
+            <div className="wallet-top">
+              <span className="wallet-tag">הארנק הדיגיטלי</span>
+              <span className="wallet-money" aria-hidden="true"><i className="ti ti-currency-shekel"></i></span>
             </div>
-            <div className="progress-section">
-              <div className="progress-label">
-                <span>התקדמות לעבר 1,000 ₪</span>
-                <span>{progressPercentage}%</span>
-              </div>
-              <div className="prog-track">
-                <div className="prog-fill-gold" style={{ width: `${progressPercentage}%` }}></div>
-              </div>
-            </div>
-            <div className="bonus-dots">
-              <div className="bdot on"></div><div className="bdot on"></div><div className="bdot on"></div>
-              <div className="bdot"></div><div className="bdot"></div><div className="bdot"></div>
-            </div>
+            <div className="wallet-balance">{ilsBalance}<span>₪</span></div>
+            <div className="wallet-caption">בונוס מצטבר</div>
           </div>
 
-          {/* SECTION: ACTIVE LIST CHALLENGES */}
-          <div className="sec-header">
-            <div className="sec-title">אתגרים פעילים</div>
-            <span className="sec-badge">{challenges.length} זמינים</span>
-          </div>
-
-          {challenges.length === 0 ? (
-            <div style={{ padding: '24px', textAlign: 'center', color: '#4a4a6a', fontSize: '12px' }}>אין אתגרים פעילים פתוחים כרגע</div>
-          ) : (
-            challenges.map(ch => {
-              const isCurrentActive = !!acceptedChallenges[ch.id];
-              return (
-                <div key={ch.id} className={`challenge-card ${ch.color}`}>
-                  <div className="ch-top">
-                    <div className={`ch-icon ${ch.color}`}>{ch.icon}</div>
-                    <div className="ch-body">
-                      <div className="ch-title">{ch.title}</div>
-                      <div className="ch-reward">{ch.reward}</div>
-                    </div>
-                  </div>
-                  <div className="ch-prog-wrap">
-                    <div className="ch-prog-label"><span>התקדמות</span><span>{ch.progressText}</span></div>
-                    <div className="ch-prog-track">
-                      <div className="ch-prog-bar" style={{ width: ch.progressWidth, background: ch.barBg }}></div>
-                    </div>
-                  </div>
-                  {isCurrentActive ? (
-                    <button className="accept-btn active" type="button">⚡ אתגר פעיל — בביצוע</button>
+          <div className="wallet-folds">
+            <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
+              <defs>
+                <linearGradient id="insWalletArrowGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#00d4ff" />
+                  <stop offset="100%" stopColor="#8b5cf6" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <button className={`wallet-fold${activeOpen ? ' open' : ''}`} type="button" aria-expanded={activeOpen} onClick={() => setActiveOpen((open) => !open)}>
+              <span className="wallet-fold-copy">
+                <span className="wallet-fold-title">אתגר פעיל</span>
+                <span className="wallet-fold-sub">קח אתגר ותרוויח בונוסים</span>
+              </span>
+              <svg className="wallet-fold-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 8.5 L12 15.5 L19 8.5" fill="none" stroke="url(#insWalletArrowGrad)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div className={`wallet-reveal ${activeOpen ? 'open' : ''}`}>
+              <div className="wallet-reveal-inner">
+                <div className="wallet-panel">
+                  {challenges.length === 0 ? (
+                    <div className="wallet-empty">אין אתגרים פעילים פתוחים כרגע</div>
                   ) : (
-                    <button className="accept-btn idle" type="button" onClick={() => handleAcceptChallenge(ch.id, ch.title)}>⚡ מקבל אתגר</button>
+                    challenges.map(ch => {
+                      const isCurrentActive = !!acceptedChallenges[ch.id];
+                      return (
+                        <div key={ch.id} className={`challenge-card ${ch.color}`}>
+                          <div className="ch-top">
+                            <div className={`ch-icon ${ch.color}`}>{ch.icon}</div>
+                            <div className="ch-body">
+                              <div className="ch-title">{ch.title}</div>
+                              <div className="ch-reward">{ch.reward}</div>
+                            </div>
+                          </div>
+                          <div className="ch-prog-wrap">
+                            <div className="ch-prog-label"><span>התקדמות</span><span>{ch.progressText}</span></div>
+                            <div className="ch-prog-track">
+                              <div className="ch-prog-bar" style={{ width: ch.progressWidth, background: ch.barBg }}></div>
+                            </div>
+                          </div>
+                          {isCurrentActive ? (
+                            <button className="accept-btn active" type="button">⚡ אתגר פעיל — בביצוע</button>
+                          ) : (
+                            <button className="accept-btn idle" type="button" onClick={() => handleAcceptChallenge(ch.id, ch.title)}>⚡ מקבל אתגר</button>
+                          )}
+                        </div>
+                      );
+                    })
                   )}
                 </div>
-              );
-            })
-          )}
-
-          {/* SECTION: HISTORICAL PERFORMANCE RECORDS */}
-          <div className="sec-header">
-            <div className="sec-title">היסטוריית אתגרים</div>
-            <span className="sec-badge">{historyLogs.length} הסתיימו</span>
-          </div>
-
-          {historyLogs.length === 0 ? (
-            <div style={{ padding: '24px', textAlign: 'center', color: '#4a4a6a', fontSize: '12px', border: '1px dashed #1e1e32', borderRadius: '12px', margin: '0 16px' }}>📋 טרם נרשמו אתגרים קודמים בהיסטוריה</div>
-          ) : (
-            historyLogs.map(log => (
-              <div key={log.id} className="hist-card">
-                <div className={`hist-icon ${log.type}`}>{log.icon}</div>
-                <div className="hist-body">
-                  <div className="hist-title">{log.title}</div>
-                  <div className="hist-date">{log.date}</div>
-                  <span className="hist-reward" style={log.customColor ? { color: log.customColor } : {}}>{log.reward}</span>
-                </div>
-                <span className={`hist-tag ${log.type}`}>{log.tagText}</span>
               </div>
-            ))
-          )}
+            </div>
+
+            <button className={`wallet-fold${historyOpen ? ' open' : ''}`} type="button" aria-expanded={historyOpen} onClick={() => setHistoryOpen((open) => !open)}>
+              <span className="wallet-fold-copy">
+                <span className="wallet-fold-title">היסטוריית אתגרים</span>
+              </span>
+              <svg className="wallet-fold-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 8.5 L12 15.5 L19 8.5" fill="none" stroke="url(#insWalletArrowGrad)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div className={`wallet-reveal ${historyOpen ? 'open' : ''}`}>
+              <div className="wallet-reveal-inner">
+                <div className="wallet-panel">
+                  {historyLogs.length === 0 ? (
+                    <div className="wallet-empty">טרם נרשמו אתגרים קודמים בהיסטוריה</div>
+                  ) : (
+                    historyLogs.map(log => (
+                      <div key={log.id} className="hist-card">
+                        <div className={`hist-icon ${log.type}`}>{log.icon}</div>
+                        <div className="hist-body">
+                          <div className="hist-title">{log.title}</div>
+                          <div className="hist-date">{log.date}</div>
+                          <span className="hist-reward" style={log.customColor ? { color: log.customColor } : {}}>{log.reward}</span>
+                        </div>
+                        <span className={`hist-tag ${log.type}`}>{log.tagText}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
 
         </div>
 
@@ -355,15 +403,6 @@ export default function InstructorBenefits() {
           <span id="toastMsg">{toast.message}</span>
         </div>
 
-        <nav className="navbar">
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor')}><i className="ti ti-home"></i><span className="nav-label">בית</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/tasks')}><i className="ti ti-list-check"></i><span className="nav-label">Missions</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/groups')}><i className="ti ti-users"></i><span className="nav-label">קבוצות</span></div>
-          <div className="nav-item active" role="button"><i className="ti ti-trophy"></i><span className="nav-label">הטבות</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/updates')}><i className="ti ti-bell"></i><span className="nav-label">עדכונים</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/schedule')}><i className="ti ti-calendar"></i><span className="nav-label">לו"ז</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/profile')}><i className="ti ti-user-circle"></i><span className="nav-label">פרופיל</span></div>
-        </nav>
       </div>
     </div>
   );

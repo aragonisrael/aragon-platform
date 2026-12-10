@@ -1,26 +1,14 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { AragonLoaderOverlay } from './ui/aragon-word-loader';
 
 export default function ProtectedRoute({ children, allowedRoles }) {
   const { user, role, loading } = useAuth();
 
-  // בזמן שהמערכת בודקת בטעינה ראשונית אם יש משתמש שמור בסשן - נציג מסך טעינה קטן
+  // בזמן שהמערכת בודקת בטעינה ראשונית אם יש משתמש שמור בסשן
   if (loading) {
-    return (
-      <div style={{ 
-        minHeight: '100vh', 
-        backgroundColor: '#050a14', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center',
-        color: '#a78bfa',
-        fontFamily: 'sans-serif',
-        fontSize: '14px'
-      }}>
-        מבצע אימות פרוטוקול אבטחה... ⚡
-      </div>
-    );
+    return <AragonLoaderOverlay visible />;
   }
 
   // 1. אם המשתמש בכלל לא מחובר - זרוק אותו למסך הלוגין הראשי

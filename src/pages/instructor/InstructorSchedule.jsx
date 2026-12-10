@@ -1,16 +1,50 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
 // ייבוא צינור התקשורת ל-Supabase
 import { supabase } from '../../supabaseClient';
 import InstructorHeroHeader, { INSTRUCTOR_HERO_STYLES } from '../../components/instructor/InstructorHeroHeader';
 import { INSTRUCTOR_LAYOUT_STYLES } from '../../components/instructor/instructorLayoutStyles';
-
 const STATUSLABEL = {
   green: 'אושר השבוע',
   yellow: 'ממתין לאישור',
   red: 'ללא מדריך',
   turquoise: 'מעבר ונסיעה'
 };
+
+function buildDayEntries(blocks) {
+  const entries = [];
+  let setup = null;
+  let classes = [];
+
+  const flush = (cleanup) => {
+    classes.forEach((slot, index) => {
+      entries.push({
+        slot,
+        setup: index === 0 ? setup : null,
+        cleanup: index === classes.length - 1 ? cleanup : null,
+      });
+    });
+    setup = null;
+    classes = [];
+  };
+
+  (blocks || []).forEach((block) => {
+    if (block.type === 'setup') {
+      if (classes.length) flush(null);
+      setup = block;
+    } else if (block.type === 'class' || block.type === 'camp') {
+      classes.push(block);
+    } else if (block.type === 'cleanup') {
+      flush(block);
+    } else if (classes.length) {
+      flush(null);
+    } else {
+      setup = null;
+    }
+  });
+
+  if (classes.length) flush(null);
+  return entries;
+}
 
 function getInstructorWeekDates(weekOffset = 0) {
   const today = new Date();
@@ -43,11 +77,8 @@ function toLocalDateKey(date) {
 }
 
 export default function InstructorSchedule() {
-  const navigate = useNavigate();
-
   // Control and calendar states
   const [weekOffset, setWeekOffset] = useState(0);
-  const [activeDay, setActiveDay] = useState(0); // 0 = All days, 1 = Sun, 2 = Mon, etc.
   const [dismissedSubs, setDismissedSubs] = useState({});
   const [subSlots, setSubSlots] = useState({}); 
   
@@ -59,6 +90,7 @@ export default function InstructorSchedule() {
 
   // Toast Notification System State
   const [toast, setToast] = useState({ show: false, message: '' });
+  const [slide, setSlide] = useState('');
 
   // מאגר לו"ז דינמי שייטען מהשרת לענן
   const [liveSchedule, setLiveSchedule] = useState([[], [], [], [], [], []]);
@@ -68,9 +100,9 @@ export default function InstructorSchedule() {
   const [instructorName, setInstructorName] = useState('');
   const [currentCoins, setCurrentCoins] = useState(0);
 
-  const daysHe = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי'];
   const daysShort = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳'];
-  const monthsHe = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+  const slideLock = useRef(false);
+  const slideTimers = useRef([]);
 
   // פונקציה לשליפת הלו"ז האמיתי של המדריך ובקשות ההחלפה הפתוחות מהענן
   const fetchLiveInstructorSchedule = async () => {
@@ -264,12 +296,42 @@ export default function InstructorSchedule() {
 
   useEffect(() => {
     setIsWeekApproved(false);
-    setActiveDay(0);
   }, [weekOffset]);
+
+  useEffect(() => () => {
+    slideTimers.current.forEach(clearTimeout);
+  }, []);
+
+  const shiftWeek = (delta) => {
+    if (slideLock.current) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      setLiveSchedule([[], [], [], [], [], []]);
+      setWeekOffset((current) => current + delta);
+      return;
+    }
+    slideLock.current = true;
+    const dir = delta > 0 ? 'next' : 'prev';
+    setSlide(`out-${dir}`);
+    const leave = window.setTimeout(() => {
+      setLiveSchedule([[], [], [], [], [], []]);
+      setWeekOffset((current) => current + delta);
+      setSlide(`in-${dir}`);
+      const done = window.setTimeout(() => {
+        setSlide('');
+        slideLock.current = false;
+      }, 520);
+      slideTimers.current.push(done);
+    }, 280);
+    slideTimers.current.push(leave);
+  };
 
   const datesList = getInstructorWeekDates(weekOffset);
   const firstDayOfWeek = datesList[0];
-  const lastDayOfWeek = datesList[5];
+  const lastDayOfWeek = datesList[4];
+  const weekDays = [0, 1, 2, 3, 4];
+  const formatDay = (date) => `${date.getDate()}.${date.getMonth() + 1}`;
+  const weekRangeLabel = `יום א׳ ${formatDay(firstDayOfWeek)} עד יום ה׳ ${formatDay(lastDayOfWeek)}`;
 
   const triggerToast = (msg) => {
     setToast({ show: true, message: msg });
@@ -361,7 +423,6 @@ export default function InstructorSchedule() {
     triggerToast('❌ בקשת ההחלפה נדחתה');
   };
 
-  const daysToShowIndices = activeDay === 0 ? [0, 1, 2, 3, 4, 5] : [activeDay - 1];
   const visibleSubRequests = subRequests.filter(s => !dismissedSubs[s.id]);
 
   return (
@@ -387,11 +448,57 @@ export default function InstructorSchedule() {
         .warrow { width: 28px; height: 28px; border-radius: 7px; border: 1px solid #2a2a42; background: #0d0d1a; color: #5a5a8a; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .18s; }
         .warrow:hover { border-color: #4030aa; color: #9070ee; }
         
-        .approve-week-btn { margin: 0 16px 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; padding: 11px 16px; font-family: 'Heebo', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; width: calc(100% - 32px); transition: all .25s ease; direction: rtl; border: none; }
+        .approve-week-btn { margin: 12px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; padding: 11px 16px; font-family: 'Heebo', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; width: calc(100% - 32px); transition: all .25s ease; direction: rtl; border: none; }
         .approve-week-btn.pending { background: linear-gradient(135deg, rgba(224,144,32,0.15), rgba(160,100,5,0.08)); border: 1px dashed #e09020; color: #f0b040; box-shadow: 0 0 10px rgba(224,144,32,0.05); }
         .approve-week-btn.pending:hover { border-style: solid; border-color: #ffe060; color: #ffe060; box-shadow: 0 0 15px rgba(224,144,32,0.2); }
         .approve-week-btn.approved { background: linear-gradient(135deg, rgba(24,192,160,0.15), rgba(10,128,96,0.08)); border: 1px solid #18c0a0; color: #20c070; cursor: default; }
         
+        .week-board { margin: 12px 16px 14px; direction: rtl; border: 1px solid transparent; border-radius: 18px; overflow: hidden; background: radial-gradient(90% 140% at 92% 0%, rgba(125, 211, 252, 0.32) 0%, transparent 58%), radial-gradient(80% 150% at 0% 110%, rgba(167, 139, 250, 0.36) 0%, transparent 62%), linear-gradient(155deg, #1a3578 0%, #24184f 52%, #431d86 100%) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 0 12px rgba(0, 212, 255, 0.18); }
+        .week-board-caption { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 10px; }
+        .week-board-title { font-size: 16px; font-weight: 800; color: #f7f4ff; text-align: right; }
+        .week-switch { display: flex; align-items: center; justify-content: space-between; gap: 8px; direction: rtl; }
+        .week-switch-label { flex: 1; text-align: center; font-size: 15px; font-weight: 800; color: #f7f4ff; line-height: 1.3; }
+        .week-arrow { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; border: 1px solid transparent; padding: 0; cursor: pointer; color: #e9e4ff; display: flex; align-items: center; justify-content: center; background: linear-gradient(#1a1840, #1a1840) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; box-shadow: 0 0 8px rgba(0, 212, 255, 0.28); }
+        .week-arrow i { font-size: 16px; }
+        .week-board-body { overflow: hidden; }
+        .week-board-body.out-next { animation: weekOutNext 0.28s ease forwards; }
+        .week-board-body.in-next { animation: weekInNext 0.52s cubic-bezier(0.22, 1, 0.36, 1); }
+        .week-board-body.out-prev { animation: weekOutPrev 0.28s ease forwards; }
+        .week-board-body.in-prev { animation: weekInPrev 0.52s cubic-bezier(0.22, 1, 0.36, 1); }
+        @keyframes weekOutNext { to { transform: translateX(-100%); opacity: 0.2; } }
+        @keyframes weekInNext { from { transform: translateX(100%); opacity: 0.35; } to { transform: none; opacity: 1; } }
+        @keyframes weekOutPrev { to { transform: translateX(100%); opacity: 0.2; } }
+        @keyframes weekInPrev { from { transform: translateX(-100%); opacity: 0.35; } to { transform: none; opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) {
+          .week-board-body.out-next, .week-board-body.in-next,
+          .week-board-body.out-prev, .week-board-body.in-prev { animation: none; }
+        }
+        .week-board-head, .week-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); }
+        .week-board-head { background: rgba(255,255,255,0.07); border-top: 1px solid rgba(255,255,255,0.14); border-bottom: 1px solid rgba(255,255,255,0.14); }
+        .week-board-head span { padding: 8px 12px; font-size: 12px; font-weight: 800; color: #d4c6ff; }
+        .week-board-head span + span, .week-row .week-groups { border-right: 1px solid rgba(255,255,255,0.14); }
+        .week-row + .week-row { border-top: 1px solid rgba(255,255,255,0.1); }
+        .week-row.today { background: rgba(61, 255, 138, 0.08); }
+        .week-day { padding: 12px 10px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+        .week-day-name { font-size: 18px; font-weight: 800; color: #f7f4ff; line-height: 1; }
+        .week-day-date { font-size: 12px; font-weight: 600; color: #d4c6ff; }
+        .week-row.today .week-day-name { color: #b8ffd4; }
+        .week-today-tag { width: fit-content; margin-top: 4px; font-size: 10px; font-weight: 800; color: #05210f; background: #3dff8a; border-radius: 6px; padding: 1px 6px; }
+        .week-groups { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; justify-content: center; min-height: 58px; }
+        .week-empty { font-size: 12px; font-weight: 600; color: rgba(212, 198, 255, 0.62); }
+        .week-unit { border-radius: 10px; overflow: hidden; background: rgba(8, 8, 20, 0.28); border: 1px solid rgba(255,255,255,0.14); }
+        .week-unit.camp { border-color: rgba(0, 200, 255, 0.4); }
+        .week-extra { display: flex; align-items: center; justify-content: space-between; gap: 8px; direction: rtl; padding: 4px 8px; background: rgba(255,255,255,0.07); font-size: 11px; font-weight: 700; color: #d4c6ff; }
+        .week-extra-time { color: #f7f4ff; font-weight: 800; }
+        .week-group { padding: 6px 8px 7px; }
+        .week-extra + .week-group, .week-group + .week-extra { border-top: 1px solid rgba(255,255,255,0.1); }
+        .week-group-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .week-group-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .week-group-name { font-size: 13px; font-weight: 800; color: #f7f4ff; line-height: 1.2; }
+        .week-group-meta { margin: 0; font-size: 13px; font-weight: 800; color: #f7f4ff; flex-shrink: 0; }
+        .week-group-place { margin-top: 2px; font-size: 12px; font-weight: 600; color: #d4c6ff; line-height: 1.25; }
+        .week-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #e09020; box-shadow: 0 0 6px rgba(224,144,32,0.7); }
+        .week-unit.approved .week-dot, .week-unit.camp .week-dot { background: #3dff8a; box-shadow: 0 0 6px rgba(61,255,138,0.8); }
         .day-pills { display: flex; gap: 5px; padding: 0 16px 8px; overflow-x: auto; scrollbar-width: none; direction: rtl; }
         .day-pills::-webkit-scrollbar { display: none; }
         .dpill { padding: 5px 10px; border-radius: 8px; border: 1px solid #1e1e38; background: #0d0d1a; font-size: 11px; color: #5a5a8a; cursor: pointer; white-space: nowrap; transition: all .18s; flex-shrink: 0; }
@@ -510,83 +617,66 @@ export default function InstructorSchedule() {
 
         {/* SCROLL AREA */}
         <div className="scroll">
-          <div className="week-nav">
-            <div className="week-lbl" id="weekLbl">
-              שבוע {firstDayOfWeek.getDate()}–{lastDayOfWeek.getDate()} {monthsHe[firstDayOfWeek.getMonth()]} {firstDayOfWeek.getFullYear()}
+          <div className="week-board">
+            <div className="week-board-caption">
+              <span className="week-board-title">לו״ז שבועי</span>
+              <div className="week-switch">
+                <button className="week-arrow" type="button" aria-label="שבוע קודם" onClick={() => shiftWeek(-1)}>
+                  <i className="ti ti-chevron-right"></i>
+                </button>
+                <span className="week-switch-label">{weekRangeLabel}</span>
+                <button className="week-arrow" type="button" aria-label="שבוע הבא" onClick={() => shiftWeek(1)}>
+                  <i className="ti ti-chevron-left"></i>
+                </button>
+              </div>
             </div>
-            <div className="week-arrows">
-              <button className="warrow" type="button" onClick={() => { setWeekOffset(weekOffset - 1); }}><i className="ti ti-chevron-right"></i></button>
-              <button className="warrow" type="button" onClick={() => { setWeekOffset(weekOffset + 1); }}><i className="ti ti-chevron-left"></i></button>
+            <div className={`week-board-body ${slide}`}>
+            <div className="week-board-head">
+              <span>יום</span>
+              <span>קבוצות משובצות</span>
             </div>
-          </div>
-
-          <button className={`approve-week-btn ${isWeekApproved ? 'approved' : 'pending'}`} type="button" onClick={handleApproveWeeklySchedule}>
-            <i className={isWeekApproved ? "ti ti-circle-check" : "ti ti-alert-triangle"}></i>
-            {isWeekApproved ? '✓ הלו"ז השבועי מאושר ומסונכרן' : 'לחץ כאן לאישור הלו"ז השבועי'}
-          </button>
-
-          <div className="day-pills">
-            <div className={`dpill ${activeDay === 0 ? 'active' : ''}`} onClick={() => setActiveDay(0)}>הכל</div>
-            {datesList.map((d, i) => {
-              const isToday = weekOffset === 0 && isSameCalendarDay(d, new Date());
-              return (
-                <div key={i} className={`dpill ${activeDay === i + 1 ? 'active' : ''} ${isToday ? 'today' : ''}`} onClick={() => setActiveDay(i + 1)}>
-                  {daysShort[i]} {d.getDate()}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="sched-grid">
-            {daysToShowIndices.map(di => {
+            {weekDays.map(di => {
               const d = datesList[di];
-              const slots = (liveSchedule[di] || []).concat(subSlots[di] || []);
-
-              if (slots.length === 0) {
-                if (activeDay !== 0) {
-                  return (
-                    <div key={di} className="sched-day">
-                      <div className="sday-hdr">
-                        <span>יום {daysHe[di]} · {d.getDate()}</span>
-                        <div className="sday-line"></div>
-                      </div>
-                      <div className="empty-day">אין שיעורים ביום זה</div>
-                    </div>
-                  );
-                }
-                return null;
-              }
-
+              const isToday = weekOffset === 0 && isSameCalendarDay(d, new Date());
+              const entries = buildDayEntries(liveSchedule[di]);
               return (
-                <div key={di} className="sched-day">
-                  <div className="sday-hdr">
-                    <span>יום {daysHe[di]} · {d.getDate()}</span>
-                    <div className="sday-line"></div>
+                <div key={di} className={`week-row${isToday ? ' today' : ''}`}>
+                  <div className="week-day">
+                    <span className="week-day-name">{daysShort[di]}</span>
+                    <span className="week-day-date">{d.getDate()}.{d.getMonth() + 1}</span>
+                    {isToday && <span className="week-today-tag">היום</span>}
                   </div>
-                  <div className="sday-slots">
-                    {slots.map((s, idx) => {
+                  <div className="week-groups">
+                    {entries.length === 0 ? (
+                      <span className="week-empty">אין שיבוץ</span>
+                    ) : entries.map((entry, idx) => {
+                      const s = entry.slot;
                       const isApprovedSlot = s.status === 'green' || isWeekApproved;
-                      const statusClass = isApprovedSlot ? 'approved' : 'pending';
-                      
-                      const isHelper = s.type === 'setup' || s.type === 'cleanup';
-                      const isTravel = s.type === 'travel';
                       const isCamp = s.type === 'camp';
-
                       return (
-                        <div 
-                          key={idx} 
-                          className={`slot type-${s.type} ${isCamp ? '' : statusClass}`}
-                        >
-                          <div className="slot-dot"></div>
-                          <div className="slot-time">{s.time}</div>
-                          <div className="slot-info">
-                            <div className="slot-name">{s.name}</div>
-                            <div className="slot-meta">{s.school} · {s.city}</div>
+                        <div key={idx} className={`week-unit${isCamp ? ' camp' : ''}${isApprovedSlot ? ' approved' : ''}`}>
+                          {entry.setup && (
+                            <div className="week-extra">
+                              <span>התארגנות</span>
+                              <span className="week-extra-time" dir="ltr">{entry.setup.time}</span>
+                            </div>
+                          )}
+                          <div className="week-group">
+                            <div className="week-group-top">
+                              <span className="week-group-title">
+                                <span className="week-dot" aria-hidden="true" />
+                                <span className="week-group-name">{s.name}</span>
+                              </span>
+                              <span className="week-group-meta" dir="ltr">{s.time}</span>
+                            </div>
+                            <div className="week-group-place">{[s.school, s.city].filter(Boolean).join(' · ')}</div>
                           </div>
-                          
-                          <span className="slot-tag">
-                            {isCamp ? 'קייטנה' : (isTravel ? 'מעבר' : (isHelper ? 'עזר' : (isApprovedSlot ? 'מאושר' : 'ממתין')))}
-                          </span>
+                          {entry.cleanup && (
+                            <div className="week-extra">
+                              <span>סגירה</span>
+                              <span className="week-extra-time" dir="ltr">{entry.cleanup.time}</span>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -594,6 +684,7 @@ export default function InstructorSchedule() {
                 </div>
               );
             })}
+            </div>
           </div>
 
           <div className="sub-section">
@@ -638,15 +729,6 @@ export default function InstructorSchedule() {
           <span id="toastTxt">{toast.message}</span>
         </div>
 
-        <nav className="navbar">
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor')}><i className="ti ti-home"></i><span className="nav-label">בית</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/tasks')}><i className="ti ti-list-check"></i><span className="nav-label">משימות</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/groups')}><i className="ti ti-users"></i><span className="nav-label">קבוצות</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/benefits')}><i className="ti ti-trophy"></i><span className="nav-label">הטבות</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/updates')}><i className="ti ti-bell"></i><span className="nav-label">עדכונים</span></div>
-          <div className="nav-item active" role="button"><i className="ti ti-calendar"></i><span className="nav-label">לו"ז</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/profile')}><i className="ti ti-user-circle"></i><span className="nav-label">פרופיל</span></div>
-        </nav>
       </div>
     </div>
   );

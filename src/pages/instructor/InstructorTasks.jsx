@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 // ייבוא צינור התקשורת ל-Supabase
 import { supabase } from '../../supabaseClient';
 import InstructorHeroHeader, { INSTRUCTOR_HERO_STYLES } from '../../components/instructor/InstructorHeroHeader';
@@ -7,9 +6,34 @@ import { INSTRUCTOR_LAYOUT_STYLES } from '../../components/instructor/instructor
 import { useAuth } from '../../context/AuthContext';
 import { getLoggedUser } from '../../utils/authStorage';
 import { fetchInstructorGroups } from '../../utils/instructorGroups';
+import { LiquidGlass } from '../../components/ui/apple-tahoe-liquid-glass-button';
+
+const GLASS_TONES = {
+  idle: 'radial-gradient(circle at 28% 12%, rgba(255,255,255,0.16), transparent 42%), linear-gradient(165deg, #2a2a44 0%, #12121f 100%)',
+  purple: 'radial-gradient(circle at 28% 12%, rgba(255,255,255,0.45), transparent 40%), linear-gradient(165deg, #c4b5fd 0%, #7c3aed 52%, #4c1d95 100%)',
+  green: 'radial-gradient(circle at 28% 12%, rgba(255,255,255,0.42), transparent 40%), linear-gradient(165deg, #6ee7b7 0%, #10b981 55%, #047857 100%)',
+};
+
+function GlassButton({ tone = 'idle', radius = 14, className = '', children, ...props }) {
+  return (
+    <LiquidGlass
+      asChild
+      material="clear"
+      appearance="dark"
+      refraction={16}
+      bezel={10}
+      blur={0}
+      saturation={1.4}
+      brightness={1.05}
+      className={className}
+      style={{ background: GLASS_TONES[tone] || GLASS_TONES.idle, borderRadius: radius }}
+    >
+      <button type="button" {...props}>{children}</button>
+    </LiquidGlass>
+  );
+}
 
 export default function InstructorTasks() {
-  const navigate = useNavigate();
   const { user: authUser } = useAuth();
   const loggedUser = authUser || getLoggedUser();
 
@@ -172,14 +196,21 @@ export default function InstructorTasks() {
           min-height: 100vh;
           background: #050a14;
           width: 100%;
+          font-family: 'Heebo', sans-serif;
+        }
+        .tasks-main-container .app,
+        .tasks-main-container button,
+        .tasks-main-container input,
+        .tasks-main-container textarea,
+        .tasks-main-container select {
+          font-family: 'Heebo', sans-serif;
         }
 
         .tab-bar { display: flex; padding: 14px 16px 0; gap: 8px; direction: rtl; }
-        .tab-btn { flex: 1; padding: 9px 6px; border-radius: 10px; border: 1px solid #1e1e38; background: #0d0d1a; font-family: 'Exo 2', sans-serif; font-size: 12px; color: #5a5a8a; cursor: pointer; transition: all .2s; text-align: center; letter-spacing: .3px; }
-        .tab-btn.active { background: linear-gradient(135deg,#1a1040,#0e0e28); border-color: #5030aa; color: #c0a0ff; }
+        .tab-btn { flex: 1; padding: 11px 8px; border: 1px solid transparent; background: radial-gradient(90% 70% at 88% 0%, rgba(125, 211, 252, 0.42) 0%, transparent 58%), radial-gradient(85% 80% at 6% 100%, rgba(167, 139, 250, 0.48) 0%, transparent 60%), linear-gradient(145deg, #1d4ed8 0%, #312e81 48%, #6d28d9 100%) padding-box, linear-gradient(135deg, #7dd3fc 0%, #a78bfa 52%, #8b5cf6 100%) border-box; border-radius: 14px; font-size: 14px; font-weight: 700; color: #f7f4ff; cursor: pointer; text-align: center; letter-spacing: 0; overflow: hidden; box-shadow: 0 0 16px rgba(99, 102, 241, 0.28); }
+        .tab-btn.active { box-shadow: 0 0 18px rgba(125, 211, 252, 0.45); }
 
-        .add-btn { margin: 14px 16px 0; display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg,rgba(80,48,170,.25),rgba(60,40,140,.15)); border: 1px solid #5030aa; border-radius: 12px; padding: 12px 16px; color: #c0a0ff; font-family: 'Exo 2', sans-serif; font-size: 14px; cursor: pointer; width: calc(100% - 32px); transition: all .2s; letter-spacing: .3px; direction: rtl; }
-        .add-btn:hover { border-color: #9060ff; background: linear-gradient(135deg,rgba(100,60,220,.3),rgba(80,50,180,.2)); }
+        .add-btn { margin: 14px 16px 0; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; background: radial-gradient(90% 70% at 88% 0%, rgba(125, 211, 252, 0.42) 0%, transparent 58%), radial-gradient(85% 80% at 6% 100%, rgba(167, 139, 250, 0.48) 0%, transparent 60%), linear-gradient(145deg, #1d4ed8 0%, #312e81 48%, #6d28d9 100%) padding-box, linear-gradient(135deg, #7dd3fc 0%, #a78bfa 52%, #8b5cf6 100%) border-box; border-radius: 16px; padding: 13px 16px; color: #f7f4ff; font-size: 15px; font-weight: 700; cursor: pointer; width: calc(100% - 32px); letter-spacing: 0; direction: rtl; overflow: hidden; box-shadow: 0 0 16px rgba(99, 102, 241, 0.28); }
         .add-btn i { font-size: 18px; }
 
         .tasks-list { padding: 10px 16px 0; direction: rtl; }
@@ -191,15 +222,15 @@ export default function InstructorTasks() {
         .task-card.amber::before { background: linear-gradient(180deg,#e0a010,#a06800); }
         
         .task-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-direction: row-reverse; }
-        .task-title { font-size: 13px; font-weight: 500; color: #c0c0d8; flex: 1; line-height: 1.4; text-align: right; }
-        .task-badge { font-size: 10px; border-radius: 6px; padding: 3px 7px; white-space: nowrap; flex-shrink: 0; }
+        .task-title { font-size: 15px; font-weight: 700; color: #f4f4fb; flex: 1; line-height: 1.45; text-align: right; }
+        .task-badge { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 3px 7px; white-space: nowrap; flex-shrink: 0; }
         .task-badge.group { background: rgba(80,48,170,.15); color: #9070cc; border: 1px solid rgba(80,48,170,.25); }
         .task-badge.student { background: rgba(40,100,200,.15); color: #6090cc; border: 1px solid rgba(40,100,200,.25); }
         
         .task-meta { display: flex; align-items: center; gap: 12px; flex-direction: row-reverse; }
-        .task-sent-to { font-size: 11px; color: #4a4a6a; display: flex; align-items: center; gap: 4px; }
+        .task-sent-to { font-size: 12px; font-weight: 500; color: #b0b0cc; display: flex; align-items: center; gap: 4px; }
         .task-sent-to i { font-size: 13px; }
-        .task-reward { font-size: 11px; color: #e0a010; display: flex; align-items: center; gap: 3px; font-family: 'Orbitron', monospace; }
+        .task-reward { font-size: 12px; font-weight: 700; color: #e0a010; display: flex; align-items: center; gap: 3px; }
         .modal-hint { font-size: 10px; color: #4a4a6a; margin-top: 4px; line-height: 1.4; }
         .modal-input[type="number"] { -moz-appearance: textfield; }
         .modal-input[type="number"]::-webkit-outer-spin-button,
@@ -207,7 +238,7 @@ export default function InstructorTasks() {
         .task-progress { display: flex; align-items: center; gap: 6px; margin-right: auto; flex-direction: row-reverse; }
         .prog-bar { width: 52px; height: 4px; background: #1a1a30; border-radius: 2px; overflow: hidden; }
         .prog-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg,#6040cc,#9060ff); }
-        .prog-text { font-size: 10px; color: #7060aa; font-family: 'Orbitron',monospace; font-size: 9px; }
+        .prog-text { font-size: 12px; font-weight: 700; color: #b9a6ea; }
 
         .admin-task-card { background: #10101e; border: 1px solid #1e1e38; border-radius: 12px; padding: 13px 14px; margin-bottom: 9px; display: flex; align-items: flex-start; gap: 10px; direction: rtl; text-align: right; }
         .admin-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
@@ -215,12 +246,11 @@ export default function InstructorTasks() {
         .admin-icon.blue { background: rgba(40,100,200,.12); border: 1px solid rgba(40,100,200,.2); color: #4080ee; }
         .admin-icon.green { background: rgba(20,160,100,.12); border: 1px solid rgba(20,160,100,.2); color: #20c080; }
         .admin-body { flex: 1; }
-        .admin-title { font-size: 13px; font-weight: 500; color: #c0c0d8; margin-bottom: 4px; line-height: 1.3; }
-        .admin-from { font-size: 11px; color: #4a4a6a; margin-bottom: 8px; }
+        .admin-title { font-size: 15px; font-weight: 700; color: #f4f4fb; margin-bottom: 4px; line-height: 1.4; }
+        .admin-from { font-size: 12px; font-weight: 500; color: #9a9ab8; margin-bottom: 8px; }
         
-        .done-btn { display: inline-flex; align-items: center; gap: 5px; background: rgba(30,200,120,.08); border: 1px solid rgba(30,200,120,.2); border-radius: 7px; padding: 5px 10px; color: #20b070; font-size: 11px; font-family: 'Exo 2',sans-serif; cursor: pointer; transition: all .2s; flex-direction: row-reverse; }
-        .done-btn:hover { background: rgba(30,200,120,.15); border-color: #20b070; }
-        .done-btn.done { background: rgba(30,200,120,.15); border-color: #20b070; color: #20b070; opacity: .7; cursor: default; }
+        .done-btn { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; padding: 7px 12px; color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer; flex-direction: row-reverse; overflow: hidden; }
+        .done-btn.done { opacity: .72; cursor: default; }
         .done-btn i { font-size: 12px; }
 
         /* 🟢 פתרון הבעיה: הפיכת ה-Overlay לקבוע וצף במרכז המוחלט של ה-Viewport הגלוי */
@@ -241,8 +271,10 @@ export default function InstructorTasks() {
         
         /* 🟢 שינוי למבנה קובייה צפה ועתידנית מעוגלת היטב שקופצת במרכז המסך */
         .modal { 
-          background: linear-gradient(145deg,#12122a,#0e0e20); 
-          border: 1px solid #2a2a4a; 
+          background:
+            linear-gradient(180deg, #12122a, #0e0e20) padding-box,
+            linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box;
+          border: 1px solid transparent; 
           border-radius: 20px; 
           padding: 22px 20px; 
           width: 340px; 
@@ -257,16 +289,15 @@ export default function InstructorTasks() {
         }
         .modal-overlay.open .modal { transform: scale(1); }
         
-        .modal-title { font-family: 'Orbitron',monospace; font-size: 13px; color: #c0a0ff; letter-spacing: 1px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
-        .modal-title i { font-size: 16px; color: #8050ff; }
-        .modal-label { font-size: 11px; color: #5a5a8a; letter-spacing: .4px; margin-bottom: 5px; margin-top: 13px; }
-        .modal-input { width: 100%; background: #0a0a18; border: 1px solid #2a2a42; border-radius: 9px; padding: 9px 12px; color: #c0c0d8; font-family: 'Exo 2', sans-serif; font-size: 13px; outline: none; resize: none; transition: border-color .2s; text-align: right; }
+        .modal-title { font-size: 18px; font-weight: 800; color: #f3e8ff; letter-spacing: 0; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .modal-title i { font-size: 16px; color: #c4b5fd; }
+        .modal-label { font-size: 13px; font-weight: 700; color: #c8c8e0; letter-spacing: 0; margin-bottom: 5px; margin-top: 13px; }
+        .modal-input { width: 100%; background: #0a0a18; border: 1px solid #2a2a42; border-radius: 9px; padding: 9px 12px; color: #f4f4fb; font-size: 14px; font-weight: 500; outline: none; resize: none; transition: border-color .2s; text-align: right; }
         .modal-input:focus { border-color: #5030aa; }
-        .modal-select { width: 100%; background: #0a0a18; border: 1px solid #2a2a42; border-radius: 9px; padding: 9px 12px; color: #c0c0d8; font-family: 'Exo 2', sans-serif; font-size: 13px; outline: none; appearance: none; cursor: pointer; text-align: right; }
+        .modal-select { width: 100%; background: #0a0a18; border: 1px solid #2a2a42; border-radius: 9px; padding: 9px 12px; color: #f4f4fb; font-size: 14px; font-weight: 500; outline: none; appearance: none; cursor: pointer; text-align: right; }
         .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
-        .btn-cancel { flex: 1; padding: 10px; border-radius: 9px; border: 1px solid #2a2a42; background: transparent; color: #5a5a8a; font-family: 'Exo 2', sans-serif; font-size: 13px; cursor: pointer; }
-        .btn-send { flex: 1; padding: 10px; border-radius: 9px; border: 1px solid #5030aa; background: linear-gradient(135deg,rgba(80,48,170,.3),rgba(60,40,140,.2)); color: #c0a0ff; font-family: 'Exo 2', sans-serif; font-size: 13px; cursor: pointer; transition: all .2s; text-align: center; }
-        .btn-send:hover { border-color: #9060ff; background: linear-gradient(135deg,rgba(100,60,220,.4),rgba(80,50,180,.3)); }
+        .btn-cancel { flex: 1; padding: 11px; border: 0; background: transparent; color: #e4e4f2; font-size: 14px; font-weight: 700; cursor: pointer; overflow: hidden; }
+        .btn-send { flex: 1; padding: 11px; border: 1px solid transparent; border-radius: 12px; background: radial-gradient(90% 70% at 88% 0%, rgba(125, 211, 252, 0.42) 0%, transparent 58%), radial-gradient(85% 80% at 6% 100%, rgba(167, 139, 250, 0.48) 0%, transparent 60%), linear-gradient(145deg, #1d4ed8 0%, #312e81 48%, #6d28d9 100%) padding-box, linear-gradient(135deg, #7dd3fc 0%, #a78bfa 52%, #8b5cf6 100%) border-box; color: #f7f4ff; font-size: 14px; font-weight: 700; cursor: pointer; text-align: center; overflow: hidden; box-shadow: 0 0 16px rgba(99, 102, 241, 0.28); }
 
         /* 🟢 שדרוג ה-Navbar לבר צף, קבוע וממורכז ברמת מובייל מקצועית */
         .navbar { 
@@ -306,14 +337,14 @@ export default function InstructorTasks() {
           
           {/* TAB BAR SELECTOR */}
           <div className="tab-bar">
-            <button className={`tab-btn ${activeTab === 1 ? 'active' : ''}`} type="button" onClick={() => setActiveTab(1)}>Missions שנתתי</button>
-            <button className={`tab-btn ${activeTab === 2 ? 'active' : ''}`} type="button" onClick={() => setActiveTab(2)}>Missions מהאדמין</button>
+            <button type="button" className={`tab-btn ${activeTab === 1 ? 'active' : ''}`} onClick={() => setActiveTab(1)}>משימות שנתתי</button>
+            <button type="button" className={`tab-btn ${activeTab === 2 ? 'active' : ''}`} onClick={() => setActiveTab(2)}>משימות מהאדמין</button>
           </div>
 
           {/* VIEW: INSTRUCTOR QUESTS TAB */}
           {activeTab === 1 && (
             <div id="tab1Content">
-              <button className="add-btn" type="button" onClick={() => setIsModalOpen(true)}>
+              <button type="button" className="add-btn" onClick={() => setIsModalOpen(true)}>
                 <i className="ti ti-plus"></i>
                 משימה חדשה לקבוצה / תלמיד
               </button>
@@ -367,13 +398,13 @@ export default function InstructorTasks() {
                         <div className="admin-title">{task.title}</div>
                         <div className="admin-from">{task.from}</div>
                         {task.done ? (
-                          <button className="done-btn done" disabled type="button">
+                          <GlassButton tone="green" radius={12} className="done-btn done" disabled>
                             <i className="ti ti-check"></i>בוצע ✓
-                          </button>
+                          </GlassButton>
                         ) : (
-                          <button className="done-btn" type="button" onClick={() => handleMarkAdminDone(task.id)}>
+                          <GlassButton tone="green" radius={12} className="done-btn" onClick={() => handleMarkAdminDone(task.id)}>
                             <i className="ti ti-circle-check"></i>סמן כבוצע
-                          </button>
+                          </GlassButton>
                         )}
                       </div>
                     </div>
@@ -419,24 +450,13 @@ export default function InstructorTasks() {
             </select>
 
             <div className="modal-actions">
-              <button className="btn-cancel" type="button" onClick={() => setIsModalOpen(false)}>ביטול</button>
-              <button className="btn-send" type="button" onClick={handleSendTask}>
-                שגר משימה
-              </button>
+              <GlassButton tone="idle" radius={12} className="btn-cancel" onClick={() => setIsModalOpen(false)}>ביטול</GlassButton>
+              <button type="button" className="btn-send" onClick={handleSendTask}>שגר משימה</button>
             </div>
           </div>
         </div>
 
         {/* BOTTOM GLOBAL NAVBAR FRAMEWORK */}
-        <nav className="navbar">
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor')}><i className="ti ti-home"></i><span className="nav-label">בית</span></div>
-          <div className="nav-item active" role="button"><i className="ti ti-list-check"></i><span className="nav-label">משימות</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/groups')}><i className="ti ti-users"></i><span className="nav-label">קבוצות</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/benefits')}><i className="ti ti-trophy"></i><span className="nav-label">הטבות</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/updates')}><i className="ti ti-bell"></i><span className="nav-label">עדכונים</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/schedule')}><i className="ti ti-calendar"></i><span className="nav-label">לו"ז</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/profile')}><i className="ti ti-user-circle"></i><span className="nav-label">פרופיל</span></div>
-        </nav>
       </div>
     </div>
   );

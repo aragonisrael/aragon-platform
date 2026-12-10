@@ -46,6 +46,8 @@ export default function InstructorProfile() {
   const [toast, setToast] = useState({ show: false, message: '' });
   const [pushStatus, setPushStatus] = useState('loading');
   const [pushBusy, setPushBusy] = useState(false);
+  const [gearOpen, setGearOpen] = useState(false);
+  const [faultsOpen, setFaultsOpen] = useState(false);
 
   const loggedUser = getLoggedUser() || '';
 
@@ -344,9 +346,9 @@ export default function InstructorProfile() {
     }
   };
 
-  const handleExecuteLogout = () => {
-    logoutContext();
+  const handleExecuteLogout = async () => {
     setIsLogoutModalOpen(false);
+    await logoutContext();
     setIsLoggedOut(true);
   };
 
@@ -385,123 +387,112 @@ export default function InstructorProfile() {
         
         .profile-main-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #050a14; width: 100%; }
 
-        .avatar-section { display: flex; flex-direction: column; align-items: center; padding: 20px 16px 0; }
-        .avatar-wrap { position: relative; width: 88px; height: 88px; margin-bottom: 14px; }
-        .avatar-ring { position: absolute; inset: -4px; border-radius: 50%; border: 2px solid transparent; border-top-color: #7050cc; border-right-color: #4080ff; animation: avatarSpin 6s linear infinite; }
-        .avatar-ring2 { position: absolute; inset: -8px; border-radius: 50%; border: 1px dashed rgba(80,120,255,.2); animation: avatarSpin 12s linear infinite reverse; }
-        .avatar-circle { width: 88px; height: 88px; border-radius: 50%; background: linear-gradient(135deg,#1e1050,#0e1848); border: 2px solid #2a2a50; display: flex; align-items: center; justify-content: center; font-family: 'Orbitron',monospace; font-size: 24px; font-weight: 700; color: #a090e8; position: relative; z-index: 2; overflow: hidden; }
-        .avatar-glow { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 30%,rgba(120,90,255,.15),transparent 65%); }
-        .edit-btn { position: absolute; bottom: 2px; right: 2px; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg,#5030aa,#302088); border: 1.5px solid #6040cc; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 3; font-size: 11px; color: #c0a0ff; transition: all .2s; }
-        .edit-btn:hover { background: linear-gradient(135deg,#7050cc,#5040aa); transform: scale(1.1); }
+        .avatar-section { display: flex; flex-direction: column; align-items: center; padding: 8px 0 4px; }
+        .avatar-wrap { position: relative; width: 108px; height: 108px; margin-bottom: 12px; }
+        .avatar-photo { width: 108px; height: 108px; border-radius: 50%; display: block; object-fit: cover; }
+        .edit-btn { position: absolute; bottom: 2px; right: 2px; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(#1a1840, #1a1840) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; border: 1px solid transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; color: #e9e4ff; box-shadow: 0 0 8px rgba(0,212,255,0.35); }
+        .prof-name { font-size: 20px; font-weight: 800; color: #f7f4ff; margin-bottom: 3px; text-align: center; }
+        .prof-role { font-size: 13px; font-weight: 600; color: #d4c6ff; text-align: center; }
+        .prof-username { display: inline-flex; margin-top: 8px; padding: 3px 10px; border-radius: 7px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); color: #d4c6ff; font-size: 12px; font-weight: 700; letter-spacing: 0; direction: ltr; }
 
-        .prof-name { font-family: 'Orbitron',monospace; font-size: 16px; font-weight: 700; color: #e0d8ff; letter-spacing: .5px; margin-bottom: 4px; text-align: center; }
-        .prof-role { font-size: 12px; color: #8070aa; letter-spacing: .5px; margin-bottom: 3px; text-align: center; }
-        .prof-username { font-family: 'Orbitron',monospace; font-size: 12px; color: #c0b0ff; letter-spacing: 0.5px; margin-top: 6px; text-align: center; direction: ltr; font-weight: 700; }
-
-        .stats-row { display: flex; gap: 1px; margin: 14px 16px 0; background: #1a1a30; border-radius: 14px; overflow: hidden; border: 1px solid #1a1a30; direction: rtl; }
-        .stat-box { flex: 1; background: #0d0d1a; padding: 10px 6px; text-align: center; }
-        .stat-box:not(:last-child) { border-left: 1px solid #1a1a30; }
-        .stat-val { font-family: 'Orbitron',monospace; font-size: 16px; font-weight: 700; color: #c0a0ff; margin-bottom: 2px; }
-        .stat-lbl { font-size: 9px; color: #4a4a7a; letter-spacing: .5px; }
+        .profile-hero { margin: 14px 16px 0; direction: rtl; background: none; border: 0; box-shadow: none; }
+        .stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 14px 0 0; background: transparent; border: 0; direction: rtl; }
+        .stat-box { background: linear-gradient(#0c1020, #0c1020) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; border: 1px solid transparent; border-radius: 14px; padding: 10px 6px; text-align: center; }
+        .stat-val { font-size: 18px; font-weight: 800; color: #f7f4ff; margin-bottom: 2px; }
+        .stat-lbl { font-size: 12px; font-weight: 700; color: #d4c6ff; }
 
         .divider { height: 1px; background: linear-gradient(90deg,transparent,#1e1e38,transparent); margin: 16px; }
 
         /* ─── 🟢 סגנונות סקשן ארנק הציוד האישי (עותק מנצח מעמוד חוגים) ─── */
-        .gear-wallet-section { padding: 0 16px; margin-bottom: 4px; }
-        .gear-wallet-card { background: #070e1c; border: 1px solid rgba(0, 212, 255, 0.22); border-radius: 14px; padding: 16px 14px; position: relative; overflow: hidden; }
-        .gear-wallet-card::before { content:''; position: absolute; top:0; left:0; right:0; height:1.5px; background: linear-gradient(90deg, transparent, #00d4ff, transparent); }
-        .gear-wallet-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-direction: row-reverse; }
-        .gear-wallet-badge { font-family: 'Orbitron', monospace; font-size: 10.5px; background: rgba(0, 212, 255, 0.08); border: 1px solid rgba(0, 212, 255, 0.25); color: #00d4ff; padding: 3px 10px; border-radius: 6px; font-weight: 700; }
-        .gear-wallet-title-txt { font-size: 13px; color: rgba(160, 185, 215, 0.6); font-weight: 700; text-align: right; font-family: 'Heebo'; }
-        
-        .ins-gear-compact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
-        .ins-gc-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 4px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.04); border-radius: 8px; gap: 3px; }
-        .ins-gc-lbl-wrap { display: flex; align-items: center; gap: 3px; font-size: 11px; color: rgba(160, 185, 215, 0.5); font-weight: 600; }
-        .ins-gc-val { font-family: 'Orbitron', monospace; font-size: 14px; font-weight: 700; color: #00d4ff; }
+        .gear-wallet-section, .fault-section { padding: 0 16px; margin-top: 12px; }
+        .profile-fold { width: 100%; display: flex; align-items: center; gap: 12px; direction: rtl; text-align: right; cursor: pointer; border: 1px solid transparent; border-radius: 16px; padding: 12px 14px; background: linear-gradient(to left, #2563eb 0%, #5b21b6 24%, #140c28 52%, #050508 70%, #050508 100%) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; }
+        .profile-fold-icon { width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(8,8,20,0.28); border: 1px solid rgba(255,255,255,0.14); color: #d4c6ff; font-size: 18px; }
+        .profile-fold-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .profile-fold-title { font-size: 15px; font-weight: 800; color: #f7f4ff; }
+        .profile-fold-sub { margin-top: 2px; font-size: 12px; font-weight: 600; color: #d4c6ff; }
+        .profile-fold-arrow { width: 22px; height: 22px; flex-shrink: 0; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); filter: drop-shadow(0 0 5px rgba(0, 212, 255, 0.55)); }
+        .profile-fold.open .profile-fold-arrow { transform: rotate(180deg); }
+        .profile-reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.95s cubic-bezier(0.22, 1, 0.36, 1); }
+        .profile-reveal.open { grid-template-rows: 1fr; }
+        .profile-reveal-inner { min-height: 0; overflow: hidden; }
+        .profile-panel { padding-top: 8px; transform: translateY(-8px); opacity: 0; transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease; }
+        .profile-reveal.open .profile-panel { transform: translateY(0); opacity: 1; }
+        .profile-reveal:not(.open) .profile-reveal-inner { pointer-events: none; }
+        @media (prefers-reduced-motion: reduce) {
+          .profile-reveal, .profile-panel, .profile-fold-arrow { transition: none; }
+        }
+        .ins-gear-compact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+        .ins-gc-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 4px; background: rgba(8,8,20,0.28); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; gap: 3px; }
+        .ins-gc-lbl-wrap { display: flex; align-items: center; gap: 3px; font-size: 11px; color: #d4c6ff; font-weight: 700; }
+        .ins-gc-val { font-size: 16px; font-weight: 800; color: #f7f4ff; }
 
         /* סגנונות סקשן תקלות ציוד מורחב למדריכים */
-        .fault-section { padding: 0 16px; margin-bottom: 4px; }
-        .fault-card { background: #11090f; border: 1px solid rgba(255,69,96,0.25); border-radius: 14px; padding: 16px 14px; text-align: center; position: relative; }
-        .fault-card::before { content:''; position: absolute; top:0; left:0; right:0; height:1.5px; background: linear-gradient(90deg,transparent,#ff4560,transparent); }
-        .fault-msg { font-size: 12.5px; color: #ff8e9e; font-weight: 600; margin-bottom: 11px; text-align: right; direction: rtl; display: flex; align-items: center; gap: 6px; justify-content: center; font-family: 'Heebo'; }
-        .fast-fault-btn { width: 100%; padding: 10px; background: rgba(255,69,96,0.1); border: 1px solid #ff4560; border-radius: 9px; color: #ff4560; font-family: 'Heebo', sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; box-shadow: 0 0 10px rgba(255,69,96,0.1); }
-        .fast-fault-btn:hover { background: rgba(255,69,96,0.2); box-shadow: 0 0 14px rgba(255,69,96,0.3); }
-        .fault-history-title { font-size: 11.5px; color: rgba(160,185,215,0.4); text-align: right; margin-top: 14px; margin-bottom: 6px; font-weight: 700; border-top: 1px dashed rgba(255,255,255,0.05); padding-top: 10px; font-family: 'Heebo'; }
-        .fault-history-list { display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; padding-left: 2px; }
-        .fault-history-item { display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04); padding: 8px 10px; border-radius: 8px; direction: rtl; }
-        .fault-history-main { text-align: right; min-width: 0; flex: 1; margin-right: 6px; }
-        .fault-history-summary { font-size: 12px; color: #ffffff; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .fault-history-desc { font-size: 10.5px; color: rgba(160,185,215,0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+        .fast-fault-btn { width: 100%; padding: 10px; background: rgba(251,113,133,0.16); border: 1px solid rgba(251,113,133,0.55); border-radius: 12px; color: #ffe4ea; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .fault-history-title { font-size: 12px; color: #d4c6ff; text-align: right; margin-top: 12px; margin-bottom: 8px; font-weight: 800; }
+        .fault-history-list { display: flex; flex-direction: column; gap: 6px; max-height: 140px; overflow-y: auto; }
+        .fault-history-item { display: flex; align-items: center; justify-content: space-between; background: rgba(8,8,20,0.28); border: 1px solid rgba(255,255,255,0.1); padding: 8px 10px; border-radius: 10px; direction: rtl; }
+        .fault-history-main { text-align: right; min-width: 0; flex: 1; margin-left: 8px; }
+        .fault-history-summary { font-size: 12px; color: #f7f4ff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fault-history-desc { font-size: 11px; color: #d4c6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
         .status-badge { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
         .status-badge.wait { background: rgba(255,140,66,0.08); color: #ff8c42; border: 1px solid rgba(255,140,66,0.25); }
         .status-badge.done { background: rgba(0,229,160,0.08); color: #00e5a0; border: 1px solid rgba(0,229,160,0.25); }
 
         /* מודאל פתיחת תקלה למובייל */
         .ins-modal-ov { position: fixed; inset: 0; background: rgba(4,11,24,0.92); z-index: 9999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(6px); padding: 16px; }
-        .ins-mbox { background: #0c1729; border: 1px solid rgba(255,69,96,0.3); border-radius: 16px; padding: 20px; width: 100%; max-width: 350px; box-shadow: 0 0 30px rgba(255,69,96,0.2); direction: rtl; text-align: right; position: relative; }
-        .ins-mbox::after { content:''; position: absolute; top:0; left:0; right:0; height:1.5px; background: linear-gradient(90deg,transparent,#ff4560,transparent); }
-        .ins-modal-close { position: absolute; left: 14px; top: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; width: 24px; height: 24px; cursor: pointer; color: rgba(160,185,215,0.5); font-size: 14px; display: flex; align-items: center; justify-content: center; }
-        .ins-modal-close:hover { background: rgba(255,69,96,0.12); color: #ff4560; }
+        .ins-mbox { background: linear-gradient(155deg, #3b1d4a 0%, #24184f 60%, #1a3578 100%) padding-box, linear-gradient(135deg, #fb7185 0%, #8b5cf6 100%) border-box; border: 1px solid transparent; border-radius: 18px; padding: 20px; width: 100%; max-width: 350px; direction: rtl; text-align: right; position: relative; }
+        .ins-mbox::after { content: none; }
+        .ins-modal-close { position: absolute; left: 14px; top: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; width: 26px; height: 26px; cursor: pointer; color: #f7f4ff; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+        .ins-mfl { font-size: 12px; color: #d4c6ff; font-weight: 700; }
+        .ins-mfi, .ins-mfs { width: 100%; background: rgba(8,8,20,0.35); border: 1px solid rgba(255,255,255,0.16); border-radius: 10px; color: #f7f4ff; padding: 8px 11px; font-size: 13px; outline: none; }
+        .ins-mg-box { background: rgba(8,8,20,0.28); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; align-items: center; }
+        .ins-mg-lbl { font-size: 11px; color: #d4c6ff; font-weight: 700; }
+        .ins-mg-input { width: 100%; background: transparent; border: none; color: #f7f4ff; font-size: 15px; font-weight: 800; text-align: center; outline: none; }
+        .ins-update-btn { width: 100%; padding: 10px; background: rgba(251,113,133,0.16); border: 1px solid rgba(251,113,133,0.55); border-radius: 12px; color: #ffe4ea; font-weight: 800; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
         .ins-mfr { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
-        .ins-mfl { font-size: 11px; color: rgba(0,212,255,0.55); font-weight: 700; text-transform: uppercase; }
-        .ins-mfi, .ins-mfs { width: 100%; background: #111f35; border: 1px solid rgba(0,212,255,0.25); border-radius: 7px; color: #ffffff; padding: 8px 11px; font-family: 'Heebo', sans-serif; font-size: 13px; outline: none; }
-        .ins-mfi:focus { border-color: #ff4560; box-shadow: 0 0 8px rgba(255,69,96,0.15); }
         .ins-mini-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
-        .ins-mg-box { background: #111f35; border: 1px solid rgba(255,255,255,0.05); border-radius: 7px; padding: 6px; display: flex; flex-direction: column; gap: 2px; align-items: center; }
-        .ins-mg-lbl { font-size: 10px; color: rgba(160,185,215,0.5); font-weight: 600; }
-        .ins-mg-input { width: 100%; background: transparent; border: none; color: #00d4ff; font-family: 'Orbitron', monospace; font-size: 14px; font-weight: 700; text-align: center; outline: none; }
-        .ins-update-btn { width: 100%; padding: 10px; background: rgba(255,69,96,0.12); border: 1px solid #ff4560; border-radius: 8px; color: #ff4560; font-family: 'Heebo', sans-serif; font-weight: 700; font-size: 13.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; outline: none; }
-        .ins-update-btn:hover { background: rgba(255,69,96,0.22); box-shadow: 0 0 12px rgba(255,69,96,0.2); }
 
-        .settings-list { padding: 0 16px; direction: rtl; }
-        .setting-row { display: flex; align-items: center; gap: 12px; background: #10101e; border: 1px solid #1e1e38; border-radius: 12px; padding: 13px 14px; margin-bottom: 8px; cursor: pointer; transition: all .18s; text-align: right; }
-        .setting-row:hover { border-color: #3a2a6a; background: #13132a; }
-        .setting-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
-        .setting-icon.purple { background: rgba(100,60,200,.12); border: 1px solid rgba(100,60,200,.22); }
-        .setting-icon.blue { background: rgba(40,100,200,.12); border: 1px solid rgba(40,100,200,.22); }
-        .setting-icon.green { background: rgba(20,160,90,.1); border: 1px solid rgba(20,160,90,.2); }
-        .setting-icon.red { background: rgba(160,40,30,.08); border: 1px solid rgba(160,40,30,.18); }
-        .setting-body { flex: 1; }
-        .setting-title { font-size: 13px; color: #c0c0d8; font-weight: 500; margin-bottom: 2px; }
-        .setting-sub { font-size: 11px; color: #4a4a6a; }
-        .setting-arrow { font-size: 16px; color: #3a3a5a; transform: scaleX(-1); }
+        .settings-list { padding: 12px 16px 0; direction: rtl; display: flex; flex-direction: column; gap: 8px; }
+        .setting-row { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; background: linear-gradient(to left, #2563eb 0%, #5b21b6 24%, #140c28 52%, #050508 70%, #050508 100%) padding-box, linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box; border: 1px solid transparent; border-radius: 16px; padding: 12px 14px; cursor: pointer; text-align: right; }
+        .setting-row > * { position: relative; z-index: 1; }
+        .setting-icon { width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; background: rgba(8,8,20,0.28); border: 1px solid rgba(255,255,255,0.14); }
+        .setting-body { flex: 1; min-width: 0; }
+        .setting-title { font-size: 14px; color: #f7f4ff; font-weight: 800; margin-bottom: 2px; }
+        .setting-sub { font-size: 12px; font-weight: 600; color: #d4c6ff; }
+        .setting-arrow { width: 22px; height: 22px; flex-shrink: 0; filter: drop-shadow(0 0 5px rgba(0, 212, 255, 0.55)); }
 
-        .logout-row { background: rgba(120,30,20,.06); border-color: rgba(160,40,30,.2); }
-        .logout-row:hover { background: rgba(120,30,20,.12); border-color: rgba(160,40,30,.35); }
-        .logout-row .setting-title { color: #c04040; }
-        .logout-row .setting-arrow { color: #6a3030; }
+        .logout-row .setting-title { color: #ffe4ea; }
 
-        .act-header { padding: 0 16px 8px; font-family: 'Orbitron',monospace; font-size: 10px; letter-spacing: 2px; color: #5060aa; direction: rtl; text-align: right; }
-        .act-list { padding: 0 16px; direction: rtl; }
-        .act-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid #0e0e1e; text-align: right; }
+        .activity-card { margin: 12px 16px 0; padding: 14px; direction: rtl; border: 1px solid transparent; border-radius: 18px; background: radial-gradient(80% 80% at 100% 0%, rgba(125,211,252,0.22) 0%, transparent 55%), linear-gradient(155deg, #1a3578 0%, #24184f 52%, #431d86 100%) padding-box, linear-gradient(135deg, #7dd3fc 0%, #8b5cf6 100%) border-box; box-shadow: inset 0 1px 0 rgba(255,255,255,0.14); }
+        .act-header { padding: 0 0 8px; font-size: 15px; font-weight: 800; color: #f7f4ff; direction: rtl; text-align: right; }
+        .act-list { direction: rtl; }
+        .act-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: right; }
         .act-row:last-child { border-bottom: none; }
+        .act-text { font-size: 13px; font-weight: 700; color: #f7f4ff; line-height: 1.4; margin-bottom: 2px; }
+        .act-time { font-size: 11px; font-weight: 600; color: #d4c6ff; }
+        .act-line { width: 1px; flex: 1; background: rgba(255,255,255,0.14); margin-top: 4px; }
         .act-dot-wrap { display: flex; flex-direction: column; align-items: center; padding-top: 4px; }
-        .act-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-        .act-dot.coin { background: #d0a030; box-shadow: 0 0 5px rgba(208,160,48,.4); }
-        .act-dot.gift { background: #20b070; box-shadow: 0 0 5px rgba(32,176,112,.4); }
-        .act-dot.task { background: #6040cc; box-shadow: 0 0 5px rgba(96,64,204,.4); }
-        .act-dot.delivery { background: #4080ff; box-shadow: 0 0 5px rgba(64,128,255,.4); }
-        .act-dot.security { background: #c04040; box-shadow: 0 0 5px rgba(192,64,64,.3); }
-        .act-line { width: 1px; flex: 1; background: #141428; margin-top: 4px; }
-        .act-body { flex: 1; }
-        .act-text { font-size: 12px; color: #9090b8; line-height: 1.4; margin-bottom: 2px; }
-        .act-time { font-size: 10px; color: #3a3a5a; }
+        .act-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #a78bfa; }
+        .act-dot.coin { background: #fbbf24; }
+        .act-dot.gift { background: #34d399; }
+        .act-dot.task { background: #a78bfa; }
+        .act-dot.delivery { background: #38bdf8; }
+        .act-dot.security { background: #fb7185; }
+        .act-body { flex: 1; min-width: 0; }
+        .mactions { display: flex; gap: 8px; margin-top: 16px; }
 
         .modal-ov { position: fixed; inset: 0; background: rgba(0,0,10,.85); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; border-radius: 0; opacity: 0; pointer-events: none; transition: opacity .25s; }
         .modal-ov.open { opacity: 1; pointer-events: all; }
         
-        .modal-sheet { background: linear-gradient(180deg,#13132a,#0e0e1e); border: 1px solid #2a2a48; border-radius: 20px; width: 350px; max-width: 100%; padding: 24px 20px; transform: scale(0.85); transition: transform .25s cubic-bezier(0.175, 0.885, 0.32, 1.275); direction: rtl; text-align: right; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
+        .modal-sheet { background: linear-gradient(155deg, #1a3578 0%, #24184f 52%, #431d86 100%) padding-box, linear-gradient(135deg, #7dd3fc 0%, #8b5cf6 100%) border-box; border: 1px solid transparent; border-radius: 20px; width: 350px; max-width: 100%; padding: 24px 20px; transform: scale(0.85); transition: transform .25s cubic-bezier(0.175, 0.885, 0.32, 1.275); direction: rtl; text-align: right; box-shadow: 0 20px 60px rgba(0,0,0,0.55); }
         .modal-ov.open .modal-sheet { transform: scale(1); }
-        
-        .mtitle { font-family: 'Orbitron',monospace; font-size: 12px; color: #c0a0ff; letter-spacing: 1px; margin-bottom: 16px; display: flex; align-items: center; gap: 7px; }
-        .mtitle i { font-size: 15px; color: #8050ff; }
-        .mlabel { font-size: 11px; color: #5a5a8a; letter-spacing: .4px; margin-bottom: 5px; margin-top: 12px; }
-        .minput { width: 100%; background: #0a0a18; border: 1px solid #2a2a42; border-radius: 9px; padding: 9px 12px; color: #c0d8f0; font-family: 'Heebo', sans-serif; font-size: 13px; outline: none; transition: border-color .2s; text-align: left; direction: ltr; }
-        .minput:focus { border-color: #5030aa; }
-        .mactions { display: flex; gap: 8px; margin-top: 16px; }
-        .mbtn-cancel { flex: 1; padding: 10px; border-radius: 9px; border: 1px solid #2a2a42; background: transparent; color: #5a5a8a; font-family: 'Heebo', sans-serif; font-size: 13px; cursor: pointer; }
-        .mbtn-save { flex: 1; padding: 10px; border-radius: 9px; border: 1px solid #5030aa; background: linear-gradient(135deg,rgba(80,48,170,.3),rgba(60,40,140,.2)); color: #c0a0ff; font-family: 'Heebo', sans-serif; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all .2s; }
-        .mbtn-save:hover { border-color: #9060ff; }
+        .mtitle { font-size: 16px; font-weight: 800; color: #f7f4ff; margin-bottom: 16px; display: flex; align-items: center; gap: 7px; }
+        .mtitle i { font-size: 16px; color: #d4c6ff; }
+        .mlabel { font-size: 12px; font-weight: 700; color: #d4c6ff; margin-bottom: 5px; margin-top: 12px; }
+        .minput { width: 100%; background: rgba(8,8,20,0.35); border: 1px solid rgba(255,255,255,0.16); border-radius: 10px; padding: 9px 12px; color: #f7f4ff; font-size: 13px; outline: none; text-align: left; direction: ltr; }
+        .minput:focus { border-color: #a78bfa; }
+        .mbtn-cancel { flex: 1; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.18); background: rgba(8,8,20,0.28); color: #d4c6ff; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .mbtn-save { flex: 1; padding: 10px; border-radius: 12px; border: 1px solid transparent; background: linear-gradient(135deg, #2563eb, #7c3aed) padding-box, linear-gradient(135deg, #7dd3fc, #c4b5fd) border-box; color: #f7f4ff; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
 
         .logout-modal .mtitle { color: #e05050; }
         .logout-modal .mtitle i { color: #c04040; }
@@ -529,18 +520,12 @@ export default function InstructorProfile() {
 
         {/* PROFILE SCROLL ELEMENT */}
         <div className="scroll">
-
-          {/* AVATAR IDENTITY SECTION - CONNECTED */}
+          <div className="profile-hero">
           <div className="avatar-section">
             <div className="avatar-wrap">
-              <div className="avatar-ring2"></div>
-              <div className="avatar-ring"></div>
-              <div className="avatar-circle">
-                {instructorName.slice(0, 2)}
-                <div className="avatar-glow"></div>
-              </div>
+              <img className="avatar-photo" src="/instructor-avatar.png" alt="תמונת פרופיל" />
               <div className="edit-btn" onClick={() => triggerToast('📷 עריכת תמונת פרופיל פתוחה בפיתוח')}>
-                <i className="ti ti-pencil" style={{ fontSize: '10px' }}></i>
+                <i className="ti ti-pencil" style={{ fontSize: '12px' }}></i>
               </div>
             </div>
             <div className="prof-name">{instructorName}</div>
@@ -548,7 +533,6 @@ export default function InstructorProfile() {
             <div className="prof-username">{loggedUser}</div>
           </div>
 
-          {/* TOTAL INSTRUCTOR STATS GRID COUNTERS - CONNECTED */}
           <div className="stats-row">
             <div className="stat-box">
               <div className="stat-val">{stats.groupsCount}</div>
@@ -563,74 +547,95 @@ export default function InstructorProfile() {
               <div className="stat-lbl">בונוס</div>
             </div>
           </div>
+          </div>
 
-          <div className="divider"></div>
-
-          {/* 💻 סקשן ארנק הציוד האישי (שיקוף קבוע אקטיבי מעמוד חוגים - לקריאה בלבד) */}
           <div className="gear-wallet-section">
-            <div className="gear-wallet-card">
-              <div className="gear-wallet-top">
-                <div className="gear-wallet-badge">⚙️ ציוד שלי</div>
-                <div className="gear-wallet-title-txt">מערכת מעודכנת בלייב</div>
-              </div>
-              <div className="ins-gear-compact">
-                <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>💻</span><span>מחשבים</span></div><span className="ins-gc-val">{myGear.laptops}</span></div>
-                <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>📱</span><span>טאבלטים</span></div><span className="ins-gc-val">{myGear.tablets}</span></div>
-                <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>🔌</span><span>מטענים</span></div><span className="ins-gc-val">{myGear.chargers}</span></div>
-                <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>🖱️</span><span>עכברים</span></div><span className="ins-gc-val">{myGear.mice}</span></div>
-                <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>📶</span><span>ראוטר</span></div><span className="ins-gc-val">{myGear.routers}</span></div>
-                <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>🤖</span><span>רובוטים</span></div><span className="ins-gc-val" style={{ color: '#8b5cf6' }}>{myGear.robots || 0}</span></div>
+            <button className={`profile-fold${gearOpen ? ' open' : ''}`} type="button" aria-expanded={gearOpen} onClick={() => setGearOpen((open) => !open)}>
+              <span className="profile-fold-icon" aria-hidden="true"><i className="ti ti-briefcase"></i></span>
+              <span className="profile-fold-copy">
+                <span className="profile-fold-title">הציוד שלי</span>
+                <span className="profile-fold-sub">רשימת הציוד שיש ברשותי</span>
+              </span>
+              <svg className="profile-fold-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 8.5 L12 15.5 L19 8.5" fill="none" stroke="url(#insProfileArrowGrad)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div className={`profile-reveal${gearOpen ? ' open' : ''}`}>
+              <div className="profile-reveal-inner" inert={!gearOpen}>
+                <div className="profile-panel">
+                  <div className="ins-gear-compact">
+                    <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>💻</span><span>מחשבים</span></div><span className="ins-gc-val">{myGear.laptops}</span></div>
+                    <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>📱</span><span>טאבלטים</span></div><span className="ins-gc-val">{myGear.tablets}</span></div>
+                    <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>🔌</span><span>מטענים</span></div><span className="ins-gc-val">{myGear.chargers}</span></div>
+                    <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>🖱️</span><span>עכברים</span></div><span className="ins-gc-val">{myGear.mice}</span></div>
+                    <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>📶</span><span>ראוטר</span></div><span className="ins-gc-val">{myGear.routers}</span></div>
+                    <div className="ins-gc-cell"><div className="ins-gc-lbl-wrap"><span>🤖</span><span>רובוטים</span></div><span className="ins-gc-val">{myGear.robots || 0}</span></div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="divider"></div>
-
-          {/* 🛠️ סקשן דיווח והיסטוריית תקלות חומרה משובץ בפרופיל */}
           <div className="fault-section">
-            <div className="fault-card">
-              <div className="fault-msg">
-                <span>יש לך תקלה בציוד ? אנחנו כאן כדי לפתור! :)</span>
-                <span>🛠️</span>
-              </div>
-              <button type="button" className="fast-fault-btn" onClick={() => setIsFaultModalOpen(true)}>
-                <i className="ti ti-tool"></i> פתיחת תקלה במערכת
-              </button>
-
-              <div className="fault-history-title">🕒 היסטוריית תקלות וסטטוס חמ"ל</div>
-              <div className="fault-history-list">
-                {loadingFaults ? (
-                  <div style={{ fontSize: '11px', color: 'rgba(160,185,215,0.4)', padding: '6px 0' }}>טוען היסטוריית דיווחים...</div>
-                ) : myFaults.length === 0 ? (
-                  <div style={{ fontSize: '11px', color: 'rgba(160,185,215,0.3)', padding: '6px 0' }}>טרם דיווחת על חומרה תקולה</div>
-                ) : (
-                  myFaults.map(f => (
-                    <div key={f.id} className="fault-history-item">
-                      <div className="fault-history-main">
-                        <div className="fault-history-summary">{f.summary}</div>
-                        <div className="fault-history-desc">{f.description}</div>
-                      </div>
-                      <span className={`status-badge ${f.archived ? 'done' : 'wait'}`}>
-                        {f.archived ? '✓ בוצע' : '⏳ ממתין'}
-                      </span>
-                    </div>
-                  ))
-                )}
+            <button className={`profile-fold${faultsOpen ? ' open' : ''}`} type="button" aria-expanded={faultsOpen} onClick={() => setFaultsOpen((open) => !open)}>
+              <span className="profile-fold-icon" aria-hidden="true"><i className="ti ti-tool"></i></span>
+              <span className="profile-fold-copy">
+                <span className="profile-fold-title">התקלות שלי</span>
+                <span className="profile-fold-sub">יש לך תקלה בציוד? אנחנו כאן כדי לפתור</span>
+              </span>
+              <svg className="profile-fold-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 8.5 L12 15.5 L19 8.5" fill="none" stroke="url(#insProfileArrowGrad)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div className={`profile-reveal${faultsOpen ? ' open' : ''}`}>
+              <div className="profile-reveal-inner" inert={!faultsOpen}>
+                <div className="profile-panel">
+                  <button type="button" className="fast-fault-btn" onClick={() => setIsFaultModalOpen(true)}>
+                    <i className="ti ti-tool"></i> פתיחת תקלה במערכת
+                  </button>
+                  <div className="fault-history-title">היסטוריית תקלות</div>
+                  <div className="fault-history-list">
+                    {loadingFaults ? (
+                      <div style={{ fontSize: '12px', color: '#d4c6ff', padding: '6px 0', textAlign: 'right' }}>טוען היסטוריית דיווחים...</div>
+                    ) : myFaults.length === 0 ? (
+                      <div style={{ fontSize: '12px', color: '#d4c6ff', padding: '6px 0', textAlign: 'right' }}>טרם דיווחת על חומרה תקולה</div>
+                    ) : (
+                      myFaults.map(f => (
+                        <div key={f.id} className="fault-history-item">
+                          <div className="fault-history-main">
+                            <div className="fault-history-summary">{f.summary}</div>
+                            <div className="fault-history-desc">{f.description}</div>
+                          </div>
+                          <span className={`status-badge ${f.archived ? 'done' : 'wait'}`}>
+                            {f.archived ? '✓ בוצע' : '⏳ ממתין'}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="divider"></div>
-
-          {/* INTERACTIVE CONFIGURATION SETTINGS ROWS */}
           <div className="settings-list">
+            <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
+              <defs>
+                <linearGradient id="insProfileArrowGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#00d4ff" />
+                  <stop offset="100%" stopColor="#8b5cf6" />
+                </linearGradient>
+              </defs>
+            </svg>
             <div className="setting-row" onClick={() => setIsPassModalOpen(true)}>
               <div className="setting-icon purple"><i className="ti ti-lock" style={{ color: '#9060cc', fontSize: '17px' }}></i></div>
               <div className="setting-body">
                 <div className="setting-title">🔒 אבטחה ושינוי סיסמה</div>
                 <div className="setting-sub">עדכון סיסמת כניסה בענן</div>
               </div>
-              <i className="ti ti-chevron-left setting-arrow"></i>
+              <svg className="setting-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14.5 6 L8.5 12 L14.5 18" fill="none" stroke="url(#insProfileArrowGrad)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </div>
 
             <div
@@ -646,7 +651,9 @@ export default function InstructorProfile() {
                 <div className="setting-title">התראות והתאמות</div>
                 <div className="setting-sub">{pushBusy ? 'מפעיל...' : pushStatusLabel}</div>
               </div>
-              <i className="ti ti-chevron-left setting-arrow"></i>
+              <svg className="setting-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14.5 6 L8.5 12 L14.5 18" fill="none" stroke="url(#insProfileArrowGrad)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </div>
 
             <div className="setting-row logout-row" onClick={() => setIsLogoutModalOpen(true)}>
@@ -655,13 +662,13 @@ export default function InstructorProfile() {
                 <div className="setting-title">🚪 התנתקות מהחשבון</div>
                 <div className="setting-sub">יציאה מהמערכת בצורה בטוחה</div>
               </div>
-              <i className="ti ti-chevron-left setting-arrow"></i>
+              <svg className="setting-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14.5 6 L8.5 12 L14.5 18" fill="none" stroke="url(#insProfileArrowGrad)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </div>
           </div>
 
-          <div className="divider"></div>
-
-          {/* ACTIVE ACTION LOG TIMELINE HISTORY FLOW */}
+          <div className="activity-card">
           <div className="act-header">היסטוריית פעולות אחרונות</div>
           <div className="act-list">
             {recentActions.length === 0 ? (
@@ -680,6 +687,7 @@ export default function InstructorProfile() {
                 </div>
               ))
             )}
+          </div>
           </div>
 
           <div style={{ height: '12px' }}></div>
@@ -720,9 +728,9 @@ export default function InstructorProfile() {
             <div className="ins-mbox">
               <button type="button" className="ins-modal-close" onClick={() => setIsFaultModalOpen(false)}>×</button>
               
-              <div className="modal-head" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '10px', marginBottom: '14px' }}>
-                <div className="modal-title-text" style={{ fontSize: '14.5px', color: '#ff4560', fontWeight: '800' }}>🛠️ דיווח חומרה תקולה לחמ"ל</div>
-                <div className="modal-subtitle-text" style={{ fontSize: '11px', color: 'rgba(160,185,215,0.4)', marginTop: '2px' }}>הגורם המדווח: {instructorName}</div>
+              <div className="modal-head" style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', paddingBottom: '10px', marginBottom: '14px' }}>
+                <div className="modal-title-text" style={{ fontSize: '16px', color: '#ffe4ea', fontWeight: '800' }}>🛠️ דיווח חומרה תקולה לחמ"ל</div>
+                <div className="modal-subtitle-text" style={{ fontSize: '12px', color: '#d4c6ff', marginTop: '2px' }}>הגורם המדווח: {instructorName}</div>
               </div>
 
               <form onSubmit={handleFaultSubmit}>
@@ -732,7 +740,7 @@ export default function InstructorProfile() {
                     className="ins-mfi" 
                     rows="3"
                     required
-                    style={{ height: '70px', resize: 'none', padding: '8px', background: '#111f35', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '6px', color: '#ffffff', fontSize: '12.5px' }}
+                    style={{ height: '70px', resize: 'none', padding: '8px', background: 'rgba(8,8,20,0.35)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: '10px', color: '#f7f4ff', fontSize: '13px' }}
                     placeholder="למשל: ספק כוח שבור, מסך לא נדלק..."
                     value={faultDescription}
                     onChange={(e) => setFaultDescription(e.target.value)}
@@ -774,15 +782,6 @@ export default function InstructorProfile() {
         </div>
 
         {/* BOTTOM GLOBAL NAVBAR SYSTEM CONTROL */}
-        <nav className="navbar">
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor')}><i className="ti ti-home"></i><span className="nav-label">בית</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/tasks')}><i className="ti ti-list-check"></i><span className="nav-label">Missions</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/groups')}><i className="ti ti-users"></i><span className="nav-label">קבוצות</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/benefits')}><i className="ti ti-trophy"></i><span className="nav-label">הטבות</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/updates')}><i className="ti ti-bell"></i><span className="nav-label">עדכונים</span></div>
-          <div className="nav-item" role="button" onClick={() => navigate('/instructor/schedule')}><i className="ti ti-calendar"></i><span className="nav-label">לו"ז</span></div>
-          <div className="nav-item active" role="button"><i className="ti ti-user-circle"></i><span className="nav-label">פרופיל</span></div>
-        </nav>
       </div>
     </div>
   );

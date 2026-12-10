@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import aragonLogo from '../../assets/aragonlogo.png';
+import { AuroraCard } from '../../components/ui/aurora-card';
+import { StudentTopFade } from '../../components/student/StudentTopFade';
 // ייבוא צינור התקשורת ל-Supabase
 import { supabase } from '../../supabaseClient';
 import {
@@ -11,16 +12,11 @@ import {
   taskAppliesToStudent,
 } from '../../utils/studentTasks';
 import { getLoggedUser } from '../../utils/authStorage';
-import StudentNavUpdatesIcon from '../../components/student/StudentNavUpdatesIcon';
-import { useStudentUnreadUpdates } from '../../hooks/useStudentUnreadUpdates';
 
 export default function StudentMissions() {
-  const navigate = useNavigate();
-  const unreadUpdates = useStudentUnreadUpdates();
   
   // State דינמי עבור יתרת המטבעות האמיתית מהשרת
   const [balance, setBalance] = useState(0);
-  const [stars, setStars] = useState([]);
 
   // States לניהול רשימות משימות דינמיות מהענן
   const [regularMissions, setRegularMissions] = useState([]);
@@ -124,22 +120,6 @@ export default function StudentMissions() {
     setIsPlaying(!globalAudio.paused);
   };
 
-  // Generate background stars on mount
-  useEffect(() => {
-    const generatedStars = Array.from({ length: 45 }).map((_, i) => {
-      const size = Math.random() * 2 + 0.5;
-      return {
-        id: i,
-        size: `${size}px`,
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        duration: `${(Math.random() * 3 + 1.5).toFixed(1)}s`,
-        delay: `${(Math.random() * 3).toFixed(1)}s`,
-      };
-    });
-    setStars(generatedStars);
-  }, []);
-
   return (
     <div className="missions-main-container">
       {/* 100% Original Scoped Cyber Styles */}
@@ -150,48 +130,31 @@ export default function StudentMissions() {
         .missions-main-container {
           display: flex;
           justify-content: center;
-          align-items: stretch;
-          min-height: 100vh;
-          min-height: 100dvh;
-          height: 100dvh;
-          background: #050a14;
+          align-items: flex-start;
           width: 100%;
+          height: 100dvh;
+          min-height: 100dvh;
+          background: #050a14;
         }
 
         .app {
           width: 100%;
-          max-width: 430px;
-          background: #05010f;
+          max-width: 380px;
+          background-color: #05010f;
+          background-image: linear-gradient(180deg, rgba(5, 1, 15, 0.62) 0%, rgba(5, 1, 15, 0.28) 42%, rgba(5, 1, 15, 0.08) 100%), url('/student-bg.jpg');
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
           font-family: 'Orbitron', sans-serif;
           position: relative;
           overflow: hidden;
           display: flex;
           flex-direction: column;
-          border-radius: 0;
-          height: 100%;
-          min-height: 0;
+          border-radius: 24px;
+          height: 100dvh;
+          min-height: 100dvh;
           max-height: 100dvh;
-          box-shadow: none;
-        }
-
-        @media (max-width: 519px) {
-          .neon-border { border-radius: 0; }
-        }
-
-        @media (min-width: 520px) {
-          .missions-main-container {
-            align-items: center;
-            height: auto;
-            min-height: 100vh;
-            padding: 16px 0;
-          }
-          .app {
-            width: 380px;
-            border-radius: 24px;
-            min-height: 700px;
-            max-height: min(92vh, 860px);
-            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
-          }
+          box-shadow: 0 20px 50px rgba(0,0,0,0.8);
         }
 
         .missions-scroll-wrap {
@@ -201,7 +164,7 @@ export default function StudentMissions() {
           overflow-x: hidden;
           -webkit-overflow-scrolling: touch;
           padding-top: calc(72px + max(env(safe-area-inset-top, 0px), 10px));
-          padding-bottom: 100px;
+          padding-bottom: 96px;
           position: relative;
           z-index: 5;
           scrollbar-width: none;
@@ -230,13 +193,11 @@ export default function StudentMissions() {
           right: 0;
           width: 100%;
           z-index: 100;
-          background: rgba(10, 3, 28, 0.97);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          border-bottom: 1px solid rgba(124,58,237,0.45);
+          background: transparent;
+          border-bottom: none;
           padding: max(env(safe-area-inset-top, 0px), 10px) 16px 12px;
-          overflow: hidden;
-          box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+          overflow: visible;
+          box-shadow: none;
         }
         .top-banner-row {
           display: flex;
@@ -396,31 +357,11 @@ export default function StudentMissions() {
       `}</style>
 
       <div className="app" id="missionApp">
-        <div className="scan-line"></div>
         <div className="neon-border"></div>
-        <div className="grid-lines"></div>
-
-        {/* Dynamic Twinkling Stars */}
-        <div className="stars">
-          {stars.map(s => (
-            <div
-              key={s.id}
-              className="star"
-              style={{
-                width: s.size,
-                height: s.size,
-                left: s.left,
-                top: s.top,
-                '--d': s.duration,
-                animationDelay: s.delay
-              }}
-            />
-          ))}
-        </div>
+        <StudentTopFade />
 
         {/* TOP BAR — קבוע: לוגו = רדיו, מונה אראגונים */}
         <div className="top-banner">
-          <div className="banner-scan" />
           <div className="top-banner-row">
             <button
               type="button"
@@ -430,14 +371,10 @@ export default function StudentMissions() {
             >
               <div className="logo-halo" />
               <div className="neon-ring" />
-              <div className="neon-ring2"><div className="ring2-dot" /></div>
               <img className="logo-img" src={aragonLogo} alt="Aragon" />
             </button>
 
-            <div className="balance-chip-banner">
-              <span className="bal-num">{balance}</span>
-              <span className="bal-label">אראגונים</span>
-            </div>
+            <AuroraCard balance={balance} />
           </div>
         </div>
 
@@ -524,31 +461,6 @@ export default function StudentMissions() {
         </div>
         </div>
 
-        {/* NAVIGATION BAR */}
-        <div className="nav-bar">
-          <div className="nav-items">
-            <button className="nav-item" type="button" onClick={() => navigate('/student')}>
-              <div className="nav-icon-3d"><svg width="30" height="30" viewBox="0 0 30 30"><polygon points="15,3 27,13 3,13" fill="#7c3aed"/><polygon points="3,13 15,3 15,14" fill="#4c1d95" opacity="0.9"/><rect x="6" y="13" width="18" height="13" rx="1" fill="#a78bfa"/><polygon points="24,13 27,10 27,22 24,26" fill="#5b21b6" opacity="0.9"/><rect x="12" y="19" width="6" height="7" rx="1" fill="#4c1d95"/><circle cx="17" cy="23" r="1" fill="#c4b5fd"/></svg></div>
-              <span className="nav-label">בית</span>
-            </button>
-            <button className="nav-item" type="button" onClick={() => navigate('/student/shop')}>
-              <div className="nav-icon-3d"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="5" y="13" width="20" height="14" rx="2" fill="#a78bfa"/><polygon points="25,13 28,11 28,25 25,27" fill="#5b21b6" opacity="0.9"/><polygon points="5,13 8,10 28,10 25,13" fill="#7c3aed"/><path d="M10 13 Q10 7 15 7 Q20 7 20 13" fill="none" stroke="#c4b5fd" strokeWidth="2" strokeLinecap="round"/></svg></div>
-              <span className="nav-label">חנות</span>
-            </button>
-            <button className="nav-item active" type="button">
-              <div className="nav-icon-3d"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="5" y="8" width="18" height="20" rx="2" fill="#7c3aed"/><polygon points="23,8 26,6 26,26 23,28" fill="#4c1d95" opacity="0.95"/><polygon points="5,8 8,6 26,6 23,8" fill="#a78bfa"/><rect x="11" y="5" width="8" height="5" rx="2" fill="#c4b5fd"/><line x1="8" y1="14" x2="18" y2="14" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round"/><line x1="8" y1="18" x2="16" y2="18" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round"/><polyline points="8,14 9.2,15.5 11.5,12.5" fill="none" stroke="#fbbf24" strokeWidth="1.5" strokeLinecap="round"/></svg></div>
-              <span className="nav-label">משימות</span>
-            </button>
-            <button className="nav-item" type="button" onClick={() => navigate('/student/profile')}>
-              <div className="nav-icon-3d"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="3" y="9" width="22" height="16" rx="2" fill="#a78bfa"/><polygon points="25,9 28,7 28,23 25,25" fill="#5b21b6" opacity="0.9"/><polygon points="3,9 6,7 28,7 25,9" fill="#7c3aed"/><circle cx="11" cy="17" r="5" fill="#7c3aed"/><circle cx="11" cy="15" r="2.2" fill="#c4b5fd"/><path d="M6.5 22 Q11 19 15.5 22" fill="#c4b5fd"/></svg></div>
-              <span className="nav-label">פרופיל</span>
-            </button>
-            <button className="nav-item" type="button" onClick={() => navigate('/student/updates')}>
-              <div className="nav-icon-3d"><StudentNavUpdatesIcon unreadCount={unreadUpdates} /></div>
-              <span className="nav-label">עדכונים</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

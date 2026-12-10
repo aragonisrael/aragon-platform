@@ -149,15 +149,19 @@ export function AuthProvider({ children }) {
 
   const logoutContext = async () => {
     const username = user;
-    deactivatePushTokens(username);
-    try {
-      await supabase.auth.signOut();
-    } catch (err) {
-      console.error(err);
-    }
+    // Clear local auth first so Login never sticks on "טוען..." while signOut hangs.
     setUser(null);
     setRole(null);
     clearAuth();
+    void deactivatePushTokens(username);
+    try {
+      await Promise.race([
+        supabase.auth.signOut({ scope: 'local' }),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   return (

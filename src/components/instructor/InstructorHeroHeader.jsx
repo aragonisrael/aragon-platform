@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Bell, UserCircle } from 'lucide-react';
 import aragonLogo from '../../assets/aragonlogo.png';
 import { useInstructorRadio } from '../../hooks/useInstructorRadio';
+import { InstructorUpdatesSheet } from './InstructorUpdatesPanel';
 
 export const INSTRUCTOR_HERO_STYLES = `
   .ins-sticky-header {
@@ -77,6 +80,8 @@ export const INSTRUCTOR_HERO_STYLES = `
     right: 0;
     height: 2px;
     background: linear-gradient(90deg, transparent, #4060ff, #9040ff, #4060ff, transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(50% - 58px), transparent calc(50% - 34px), transparent calc(50% + 34px), #000 calc(50% + 58px), #000 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 calc(50% - 58px), transparent calc(50% - 34px), transparent calc(50% + 34px), #000 calc(50% + 58px), #000 100%);
     z-index: 8;
     pointer-events: none;
   }
@@ -92,7 +97,7 @@ export const INSTRUCTOR_HERO_STYLES = `
     pointer-events: none;
   }
 
-  .ins-ring-wrap {
+  .ins-logo-wrap {
     position: relative;
     width: 100%;
     height: 100%;
@@ -101,93 +106,30 @@ export const INSTRUCTOR_HERO_STYLES = `
     justify-content: center;
   }
 
-  .ins-ring-outer {
+  .ins-logo-flame {
     position: absolute;
-    inset: 0;
+    left: 50%;
+    top: 50%;
+    width: 90px;
+    height: 90px;
     border-radius: 50%;
-    border: 2px dashed rgba(80,120,255,.25);
-    animation: insHeroSpin 12s linear infinite;
-  }
-
-  .ins-ring-mid {
-    position: absolute;
-    inset: 8px;
-    border-radius: 50%;
-    border: 1.5px solid transparent;
-    border-top-color: #6040ff;
-    border-right-color: #4080ff;
-    animation: insHeroSpin 4s linear infinite;
-    box-shadow: 0 0 10px rgba(120,80,255,.4);
-  }
-
-  .ins-ring-mid2 {
-    position: absolute;
-    inset: 14px;
-    border-radius: 50%;
-    border: 1px solid transparent;
-    border-bottom-color: #9060ff;
-    border-left-color: #4060ff;
-    animation: insHeroSpin 6s linear infinite reverse;
-  }
-
-  .ins-ring-inner {
-    position: absolute;
-    inset: 22px;
-    border-radius: 50%;
-    background: linear-gradient(145deg, #0e0e28, #080818);
-    border: 1px solid rgba(80,100,255,.2);
-  }
-
-  .ins-ring-pulse {
-    position: absolute;
-    inset: 22px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(60,80,255,.15) 0%, transparent 70%);
-    animation: insHeroPulse 2.5s ease-in-out infinite;
-  }
-
-  .ins-cyber-dots-purple,
-  .ins-cyber-dots-blue {
-    position: absolute;
-    inset: -5px;
-    border-radius: 50%;
+    z-index: 1;
     pointer-events: none;
+    filter: blur(6px);
+    background: conic-gradient(from 0deg, #1d4ed8, #3b82f6, #6366f1, #7c3aed, #6d28d9, #2563eb, #1d4ed8);
+    -webkit-mask-image: radial-gradient(circle, transparent 30%, rgba(0,0,0,0.9) 46%, rgba(0,0,0,0.18) 60%, transparent 74%);
+    mask-image: radial-gradient(circle, transparent 30%, rgba(0,0,0,0.9) 46%, rgba(0,0,0,0.18) 60%, transparent 74%);
+    animation: insFlameSpin 26s linear infinite;
   }
 
-  .ins-cyber-dots-purple {
-    animation: insHeroSpinPurple 3s linear infinite;
-    z-index: 6;
-  }
-
-  .ins-cyber-dots-blue {
-    animation: insHeroSpinBlue 5s linear infinite reverse;
-    z-index: 6;
-  }
-
-  .ins-cyber-dots-purple::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 8px;
-    height: 8px;
-    background: #8050ff;
-    border-radius: 50%;
-    box-shadow: 0 0 15px #8050ff, 0 0 30px #8050ff;
-  }
-
-  .ins-cyber-dots-blue::before {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 8px;
-    height: 8px;
-    background: #4080ff;
-    border-radius: 50%;
-    box-shadow: 0 0 15px #4080ff, 0 0 30px #4080ff;
+  .ins-logo-flame-b {
+    width: 90px;
+    height: 90px;
+    opacity: 0.55;
+    background: conic-gradient(from 150deg, #60a5fa, #818cf8, #5b21b6, #2563eb, #60a5fa);
+    -webkit-mask-image: radial-gradient(circle, transparent 28%, rgba(0,0,0,0.4) 48%, transparent 70%);
+    mask-image: radial-gradient(circle, transparent 28%, rgba(0,0,0,0.4) 48%, transparent 70%);
+    animation: insFlameSpin 36s linear infinite reverse, insHueShift 18s ease-in-out infinite alternate;
   }
 
   .ins-logo-img {
@@ -199,7 +141,7 @@ export const INSTRUCTOR_HERO_STYLES = `
     object-fit: cover;
     background: rgba(255,255,255,.9);
     padding: 2px;
-    box-shadow: 0 0 10px rgba(64,128,255,.4);
+    box-shadow: none;
   }
 
   .ins-page-label {
@@ -209,15 +151,18 @@ export const INSTRUCTOR_HERO_STYLES = `
     left: 16px;
     text-align: right;
     direction: rtl;
-    font-family: 'Exo 2', sans-serif;
+    font-family: 'Heebo', sans-serif;
     font-size: 13px;
     font-weight: 700;
-    color: #ffffff;
     letter-spacing: 0.4px;
     line-height: 1.3;
     z-index: 7;
     pointer-events: none;
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+    background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 48%, #60a5fa 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
   }
 
   .ins-radio-capsule {
@@ -227,10 +172,12 @@ export const INSTRUCTOR_HERO_STYLES = `
     z-index: 12;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 118px;
-    padding: 6px 10px;
+    justify-content: flex-start;
+    gap: 7px;
+    width: auto;
+    height: 40px;
+    padding: 0 12px 0 10px;
+    box-sizing: border-box;
     background: linear-gradient(#080814, #080814) padding-box,
       linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box;
     border: 1px solid transparent;
@@ -239,8 +186,8 @@ export const INSTRUCTOR_HERO_STYLES = `
     pointer-events: auto;
     user-select: none;
     box-shadow: 0 0 10px rgba(0, 212, 255, 0.18);
-    transition: all 0.2s ease;
-    direction: rtl;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    direction: ltr;
   }
 
   .ins-radio-capsule:hover {
@@ -248,70 +195,63 @@ export const INSTRUCTOR_HERO_STYLES = `
     transform: scale(1.02);
   }
 
-  .ins-radio-capsule.playing {
-    background: linear-gradient(rgba(5, 20, 16, 0.92), rgba(5, 20, 16, 0.92)) padding-box,
-      linear-gradient(135deg, #18b090 0%, #00d4ff 100%) border-box;
-    box-shadow: 0 0 14px rgba(24, 176, 144, 0.28);
-  }
-
-  .ins-radio-capsule-left {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-  }
-
   .ins-radio-play-btn {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #ffffff;
-    color: #080814;
+    width: 14px;
+    height: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 9px;
     flex-shrink: 0;
-  }
-
-  .ins-radio-capsule.playing .ins-radio-play-btn {
-    background: #18b090;
-    color: #ffffff;
-    box-shadow: 0 0 6px rgba(24, 176, 144, 0.6);
+    background: none;
+    border: none;
+    box-shadow: none;
   }
 
   .ins-radio-capsule-text {
-    font-family: 'Exo 2', sans-serif;
-    font-size: 10px;
-    font-weight: 700;
-    color: #ffffff;
+    font-family: 'Rubik', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .ins-radio-capsule.playing .ins-radio-capsule-text {
-    color: #18b090;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(135deg, #38bdf8 0%, #60a5fa 55%, #8b5cf6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
   }
 
   .ins-radio-wave {
     display: flex;
     align-items: flex-end;
-    gap: 1.5px;
-    height: 10px;
+    justify-content: center;
+    gap: 2px;
+    height: 12px;
     flex-shrink: 0;
   }
 
   .ins-radio-wave-bar {
-    width: 2px;
+    width: 2.5px;
     height: 3px;
-    border-radius: 1px;
+    border-radius: 2px;
     background: rgba(0, 212, 255, 0.35);
   }
 
   .ins-radio-capsule.playing .ins-radio-wave-bar {
-    background: #18b090;
     animation: insRadioWave 0.6s ease-in-out infinite alternate;
+  }
+
+  .ins-radio-capsule.playing .ins-radio-wave-bar:nth-child(1) {
+    background: #00d4ff;
+  }
+
+  .ins-radio-capsule.playing .ins-radio-wave-bar:nth-child(2) {
+    background: #67e8f9;
+  }
+
+  .ins-radio-capsule.playing .ins-radio-wave-bar:nth-child(3) {
+    background: #8b5cf6;
   }
 
   .ins-radio-capsule.playing .ins-radio-wave-bar:nth-child(2) {
@@ -327,29 +267,71 @@ export const INSTRUCTOR_HERO_STYLES = `
     100% { height: 10px; }
   }
 
-  @keyframes insHeroSpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+  .ins-header-shortcuts {
+    position: absolute;
+    top: calc(var(--ins-safe-top) + 8px);
+    right: 14px;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    direction: rtl;
+    pointer-events: auto;
   }
 
-  @keyframes insHeroPulse {
-    0%, 100% { opacity: .4; transform: scale(.9); }
-    50% { opacity: 1; transform: scale(1.05); }
+  .ins-header-shortcut {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: linear-gradient(#080814, #080814) padding-box,
+      linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%) border-box;
+    border: 1px solid transparent;
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.18);
+    color: rgba(255, 255, 255, 0.72);
+    cursor: pointer;
+    transition: box-shadow 0.2s ease, transform 0.2s ease, color 0.2s ease;
   }
 
-  @keyframes insHeroSpinPurple {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+  .ins-header-shortcut:hover {
+    box-shadow: 0 0 14px rgba(0, 212, 255, 0.32);
+    transform: scale(1.02);
   }
 
-  @keyframes insHeroSpinBlue {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+  .ins-header-shortcut.active {
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(0, 212, 255, 0.32);
+  }
+
+  @keyframes insFlameSpin {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+
+  @keyframes insHueShift {
+    from { filter: blur(9px) hue-rotate(-8deg); }
+    to { filter: blur(10px) hue-rotate(12deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ins-logo-flame { animation: none; }
   }
 `;
 
 export default function InstructorHeroHeader({ pageLabel }) {
   const { isPlaying, toggleRadioPlay } = useInstructorRadio();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [updatesOpen, setUpdatesOpen] = useState(false);
+  const updatesBtnRef = useRef(null);
+
+  const openShortcut = (path) => {
+    if (pathname === path) return;
+    navigate(path);
+  };
 
   return (
     <header className="ins-sticky-header" aria-label="כותרת מדריך">
@@ -365,36 +347,68 @@ export default function InstructorHeroHeader({ pageLabel }) {
           onClick={toggleRadioPlay}
           aria-label={isPlaying ? 'השהה רדיו אראגון' : 'נגן רדיו אראגון'}
         >
-          <div className="ins-radio-capsule-left">
-            <div className="ins-radio-play-btn">
-              <i className={isPlaying ? 'ti ti-player-pause-filled' : 'ti ti-player-play-filled'} />
-            </div>
-            <span className="ins-radio-capsule-text">רדיו אראגון</span>
-          </div>
+          <span className="ins-radio-play-btn" aria-hidden="true">
+            <svg width="13" height="14" viewBox="0 0 13 14">
+              <defs>
+                <linearGradient id="insRadioPlayGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#38bdf8" />
+                  <stop offset="55%" stopColor="#60a5fa" />
+                  <stop offset="100%" stopColor="#8b5cf6" />
+                </linearGradient>
+              </defs>
+              {isPlaying ? (
+                <>
+                  <rect x="1" y="1" width="3.4" height="12" rx="0.8" fill="url(#insRadioPlayGrad)" />
+                  <rect x="8.2" y="1" width="3.4" height="12" rx="0.8" fill="url(#insRadioPlayGrad)" />
+                </>
+              ) : (
+                <polygon points="1.2,0.6 12.2,7 1.2,13.4" fill="url(#insRadioPlayGrad)" />
+              )}
+            </svg>
+          </span>
           <div className="ins-radio-wave" aria-hidden="true">
             <div className="ins-radio-wave-bar" />
             <div className="ins-radio-wave-bar" />
             <div className="ins-radio-wave-bar" />
           </div>
+          <span className="ins-radio-capsule-text">רדיו אראגון</span>
         </button>
+
+        <div className="ins-header-shortcuts">
+          <button
+            type="button"
+            className={`ins-header-shortcut ${pathname === '/instructor/profile' ? 'active' : ''}`}
+            onClick={() => openShortcut('/instructor/profile')}
+            aria-label="פרופיל"
+            aria-current={pathname === '/instructor/profile' ? 'page' : undefined}
+          >
+            <UserCircle size={18} strokeWidth={pathname === '/instructor/profile' ? 2.5 : 2} />
+          </button>
+          <button
+            ref={updatesBtnRef}
+            type="button"
+            className={`ins-header-shortcut ${updatesOpen ? 'active' : ''}`}
+            onClick={() => setUpdatesOpen((open) => !open)}
+            aria-label="עדכונים"
+            aria-expanded={updatesOpen}
+          >
+            <Bell size={18} strokeWidth={updatesOpen ? 2.5 : 2} />
+          </button>
+        </div>
       </div>
 
       <div className="ins-header-line" />
 
       <div className="ins-logo-stage">
-        <div className="ins-ring-wrap">
-          <div className="ins-ring-outer" />
-          <div className="ins-ring-mid" />
-          <div className="ins-ring-mid2" />
-          <div className="ins-ring-inner" />
-          <div className="ins-ring-pulse" />
-          <div className="ins-cyber-dots-purple" />
-          <div className="ins-cyber-dots-blue" />
+        <div className="ins-logo-wrap">
+          <div className="ins-logo-flame" aria-hidden="true" />
+          <div className="ins-logo-flame ins-logo-flame-b" aria-hidden="true" />
           <img className="ins-logo-img" src={aragonLogo} alt="Aragon" />
         </div>
       </div>
 
       {pageLabel ? <div className="ins-page-label">{pageLabel}</div> : null}
+      {updatesOpen ? <InstructorUpdatesSheet anchorRef={updatesBtnRef} onClose={() => setUpdatesOpen(false)} /> : null}
     </header>
   );
 }

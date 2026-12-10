@@ -1,52 +1,49 @@
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  Home,
   Calendar,
-  Users,
-  Trophy,
-  Bell,
+  Home,
   ListChecks,
-  UserCircle,
+  Trophy,
+  Users,
 } from 'lucide-react'
+import { SpotlightNav } from '../ui/spotlight-button'
 
-const tabs = [
-  { id: 'home', label: 'בית', Icon: Home },
-  { id: 'schedule', label: 'לו"ז', Icon: Calendar },
-  { id: 'groups', label: 'קבוצות', Icon: Users },
-  { id: 'benefits', label: 'הטבות', Icon: Trophy },
-  { id: 'updates', label: 'עדכונים', Icon: Bell },
-  { id: 'task', label: 'משימות', Icon: ListChecks },
-  { id: 'profile', label: 'פרופיל', Icon: UserCircle },
+const TABS = [
+  { id: 'home', label: 'בית', path: '/instructor', icon: Home },
+  { id: 'tasks', label: 'משימות', path: '/instructor/tasks', icon: ListChecks },
+  { id: 'groups', label: 'קבוצות', path: '/instructor/groups', icon: Users },
+  { id: 'benefits', label: 'הטבות', path: '/instructor/benefits', icon: Trophy },
+  { id: 'schedule', label: 'לו"ז', path: '/instructor/schedule', icon: Calendar },
 ]
 
-export default function InstructorBottomNav({ active, onChange }) {
+function activeIndexFromPath(pathname) {
+  if (pathname.startsWith('/instructor/updates') || pathname.startsWith('/instructor/profile')) {
+    return -1
+  }
+  const index = TABS.findIndex(
+    (tab) => tab.path !== '/instructor' && pathname.startsWith(tab.path),
+  )
+  return index === -1 ? 0 : index
+}
+
+export default function InstructorBottomNav() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const activeIndex = activeIndexFromPath(pathname)
+
   return (
-    <nav className="instructor-bottom-nav relative z-50 shrink-0 border-t border-[#14142a] bg-[#060610] px-0.5 pb-5 pt-2">
-      <div className="mx-auto flex max-w-md justify-around">
-        {tabs.map(({ id, label, Icon }) => {
-          const isActive = active === id
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onChange(id)}
-              className={`flex min-w-[40px] flex-col items-center gap-0.5 rounded-lg px-1 py-1 transition ${
-                isActive ? 'bg-violet-600/12' : 'hover:bg-violet-600/8'
-              }`}
-            >
-              <Icon
-                className={`h-[19px] w-[19px] ${isActive ? 'text-violet-400' : 'text-[#2e2e4e]'}`}
-                strokeWidth={isActive ? 2.25 : 1.75}
-                aria-hidden
-              />
-              <span
-                className={`text-[9px] tracking-wide ${isActive ? 'text-violet-400' : 'text-[#2e2e4e]'}`}
-              >
-                {label}
-              </span>
-            </button>
-          )
-        })}
+    <div className="pointer-events-none fixed bottom-0 left-1/2 z-[100] w-[390px] max-w-full -translate-x-1/2 px-3 pb-[max(24px,env(safe-area-inset-bottom))]">
+      <div className="pointer-events-auto">
+        <SpotlightNav
+          items={TABS}
+          activeIndex={activeIndex}
+          onChange={(index) => {
+            const next = TABS[index]
+            if (!next || pathname === next.path) return
+            navigate(next.path)
+          }}
+        />
       </div>
-    </nav>
+    </div>
   )
 }

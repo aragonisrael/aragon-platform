@@ -1,9 +1,9 @@
--- איחוד סיסמאות הנהלה + אדמין ל-12345678
+-- איחוד סיסמאות הנהלה + אדמין
 -- כדי שיתאימו למה שנוצר ב-Auth
 -- הרץ ב-Supabase SQL Editor
 
 UPDATE users
-SET password = '12345678'
+SET password = 'AragonSecurity91!'
 WHERE username IN (
   'ceo',
   'hey',

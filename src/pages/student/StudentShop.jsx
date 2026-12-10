@@ -1,197 +1,366 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import aragonLogo from '../../assets/aragonlogo.png';
-// ייבוא צינור התקשורת ל-Supabase
-import { supabase } from '../../supabaseClient';
-import { getLoggedUser } from '../../utils/authStorage';
-import StudentNavUpdatesIcon from '../../components/student/StudentNavUpdatesIcon';
-import { useStudentUnreadUpdates } from '../../hooks/useStudentUnreadUpdates';
+import React, { useEffect, useRef, useState } from 'react'
+import { Headphones, Keyboard, Monitor, Mouse, Sparkles, Volume2 } from 'lucide-react'
+import aragonLogo from '../../assets/aragonlogo.png'
+import { supabase } from '../../supabaseClient'
+import { getLoggedUser } from '../../utils/authStorage'
+import { AuroraCard } from '../../components/ui/aurora-card'
+import { AragonCoinIcon } from '../../components/ui/aragon-coin-icon'
+import { ShopHeroPromoCard } from '../../components/ui/shop-hero-promo-card'
+import { ShopProductImage } from '../../components/ui/shop-product-image'
+import { StudentTopFade } from '../../components/student/StudentTopFade'
+
+const CATEGORIES = [
+  { id: 'all', label: 'הכל', Icon: Sparkles, keywords: [] },
+  { id: 'mouse', label: 'עכבר', Icon: Mouse, keywords: ['עכבר', 'mouse'] },
+  { id: 'headset', label: 'אוזניות', Icon: Headphones, keywords: ['אוזנ', 'headset', 'headphone'] },
+  { id: 'keyboard', label: 'מקלדת', Icon: Keyboard, keywords: ['מקלד', 'keyboard'] },
+  { id: 'screen', label: 'מסך', Icon: Monitor, keywords: ['מסך', 'monitor', 'screen'] },
+  { id: 'speaker', label: 'רמקול', Icon: Volume2, keywords: ['רמקול', 'speaker'] },
+]
+
+/** שים את הקבצים בתיקיית public בשמות האלה (png או jpg) */
+const HERO_SLIDES = [
+  {
+    id: 'headset',
+    title: 'אוזניות גיימינג',
+    subtitle: 'סאונד חד ונוחות לכל משחק ארוך',
+    img: '/shop-hero-headset-ui.png',
+    icon: '🎧',
+    visualScale: 1,
+  },
+  {
+    id: 'gamer-set',
+    title: 'ערכות גיימינג',
+    subtitle: 'חבילת ציוד מושלמת לזירה',
+    img: '/shop-hero-gamer-set-ui.png',
+    icon: '🎮',
+    visualScale: 1.12,
+  },
+  {
+    id: 'gear',
+    title: 'ציוד גיימינג',
+    subtitle: 'המר אראגונים לפרסים אמיתיים מהחנות',
+    img: '/shop-hero-gear-ui.png',
+    icon: '🏆',
+    visualScale: 0.9,
+  },
+]
+
+const HERO_PEEK = 64
+const HERO_GAP = 12
+
+function matchesCategory(item, category) {
+  if (!category || category.id === 'all') return true
+  const hay = `${item.name || ''}`.toLowerCase()
+  return category.keywords.some((keyword) => hay.includes(keyword.toLowerCase()))
+}
 
 export default function StudentShop() {
-  const navigate = useNavigate();
-  const unreadUpdates = useStudentUnreadUpdates();
-  
-  // States מחוברים לשרת בריאל-טיים
-  const [balance, setBalance] = useState(0);
-  const [purchases, setPurchases] = useState({});
-  const [stars, setStars] = useState([]);
-  
-  // סטייט דינמי לקטלוג הפרסים האמיתי מהענן
-  const [items, setItems] = useState([]);
-  
-  // State למעקב אחרי השמעת הרדיו המרכזי
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [balance, setBalance] = useState(0)
+  const [purchases, setPurchases] = useState({})
+  const [items, setItems] = useState([])
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [modal, setModal] = useState(null)
+  const [activeCategory, setActiveCategory] = useState('all')
+  const [heroIndex, setHeroIndex] = useState(0)
+  const [heroViewportW, setHeroViewportW] = useState(0)
+  const [heroDragPx, setHeroDragPx] = useState(0)
+  const [heroDragging, setHeroDragging] = useState(false)
+  const heroViewportRef = useRef(null)
+  const heroIndexRef = useRef(0)
+  const heroStepRef = useRef(0)
+  const heroDragRef = useRef({
+    active: false,
+    pointerId: null,
+    startX: 0,
+    lastX: 0,
+    lastT: 0,
+    offset: 0,
+    velocity: 0,
+  })
 
-  // Modal states: null | { type: 'confirm'|'success'|'error', item: object, deficit?: number }
-  const [modal, setModal] = useState(null);
+  const loggedUser = getLoggedUser() || ''
+  const heroCardW = heroViewportW > 0 ? Math.max(heroViewportW - HERO_PEEK, 0) : 0
+  const heroStep = heroCardW > 0 ? heroCardW + HERO_GAP : 0
+  heroIndexRef.current = heroIndex
+  heroStepRef.current = heroStep
 
-  // שם המשתמש הנוכחי שגולש באפליקציה
-  const loggedUser = getLoggedUser() || '';
+  const goToHero = (index) => {
+    const len = HERO_SLIDES.length
+    const next = ((index % len) + len) % len
+    setHeroIndex(next)
+  }
 
-  // משיכת כמות המטבעות ורשימת המוצרים המעודכנת מהדאטה-בייס בענן
   useEffect(() => {
     const fetchShopDataContext = async () => {
       try {
-        // 1. שליפת הארנק של החניך
         const { data: coinData, error: coinErr } = await supabase
           .from('users')
           .select('coins')
           .eq('username', loggedUser)
-          .single();
+          .single()
 
         if (coinData && !coinErr) {
-          setBalance(coinData.coins);
+          setBalance(coinData.coins)
         }
 
-        // 2. שליפת קטלוג המוצרים החי והמעודכן מהקלאוד
         const { data: dbProducts, error: prodErr } = await supabase
           .from('products')
           .select('*')
-          .order('id', { ascending: true });
+          .order('id', { ascending: true })
 
         if (dbProducts && !prodErr) {
-          const mappedItems = dbProducts.map(p => ({
+          const mappedItems = dbProducts.map((p) => ({
             id: p.id,
             name: p.name,
             price: p.price,
             icon: p.emoji || '🎁',
-            img: p.img 
-          }));
-          setItems(mappedItems);
+            img: p.img,
+          }))
+          setItems(mappedItems)
         }
       } catch (err) {
-        console.error("Error fetching live shop context:", err);
+        console.error('Error fetching live shop context:', err)
       }
-    };
-
-    fetchShopDataContext();
-  }, [loggedUser]);
-
-  // מסנכרן את מצב כפתור הנגן מול האודיו הגלובלי
-  useEffect(() => {
-    const globalAudio = document.getElementById('hq-cyber-radio');
-    if (globalAudio) {
-      setIsPlaying(!globalAudio.paused);
     }
-  }, []);
+
+    fetchShopDataContext()
+  }, [loggedUser])
+
+  useEffect(() => {
+    const globalAudio = document.getElementById('hq-cyber-radio')
+    if (globalAudio) {
+      setIsPlaying(!globalAudio.paused)
+    }
+  }, [])
+
+  useEffect(() => {
+    const el = heroViewportRef.current
+    if (!el) return undefined
+    const update = () => setHeroViewportW(el.clientWidth)
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (heroDragging) return undefined
+    const timer = setInterval(() => {
+      setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length)
+    }, 5200)
+    return () => clearInterval(timer)
+  }, [heroDragging])
+
+  useEffect(() => {
+    const finishDrag = () => {
+      const drag = heroDragRef.current
+      if (!drag.active) return
+      drag.active = false
+      drag.pointerId = null
+      const step = heroStepRef.current || 1
+      const offset = drag.offset
+      const flick = drag.velocity
+      const threshold = step * 0.18
+      let next = heroIndexRef.current
+      if (offset < -threshold || flick < -0.35) next += 1
+      else if (offset > threshold || flick > 0.35) next -= 1
+      const len = HERO_SLIDES.length
+      next = ((next % len) + len) % len
+      setHeroIndex(next)
+      setHeroDragPx(0)
+      setHeroDragging(false)
+      drag.offset = 0
+      drag.velocity = 0
+    }
+
+    const onPointerMove = (event) => {
+      const drag = heroDragRef.current
+      if (!drag.active || drag.pointerId !== event.pointerId) return
+      const x = event.clientX
+      const now = performance.now()
+      const dt = Math.max(now - drag.lastT, 1)
+      drag.velocity = (x - drag.lastX) / dt
+      drag.lastX = x
+      drag.lastT = now
+      drag.offset = x - drag.startX
+      setHeroDragPx(drag.offset)
+    }
+
+    const onPointerUp = (event) => {
+      const drag = heroDragRef.current
+      if (!drag.active || drag.pointerId !== event.pointerId) return
+      finishDrag()
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
+    }
+  }, [])
+
+  useEffect(() => {
+    let raf = 0
+    let lastAxis = 0
+    let coolUntil = 0
+
+    const poll = () => {
+      const pads = navigator.getGamepads?.() || []
+      const pad = [...pads].find(Boolean)
+      if (pad) {
+        const axis = pad.axes?.[0] || 0
+        const left = pad.buttons?.[14]?.pressed || axis < -0.55
+        const right = pad.buttons?.[15]?.pressed || axis > 0.55
+        const now = performance.now()
+        if (now > coolUntil) {
+          if (right && lastAxis <= 0.55) {
+            goToHero(heroIndexRef.current + 1)
+            coolUntil = now + 420
+          } else if (left && lastAxis >= -0.55) {
+            goToHero(heroIndexRef.current - 1)
+            coolUntil = now + 420
+          }
+        }
+        lastAxis = axis
+      }
+      raf = requestAnimationFrame(poll)
+    }
+
+    raf = requestAnimationFrame(poll)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  const onHeroPointerDown = (event) => {
+    if (event.button != null && event.button !== 0) return
+    const drag = heroDragRef.current
+    drag.active = true
+    drag.pointerId = event.pointerId
+    drag.startX = event.clientX
+    drag.lastX = event.clientX
+    drag.lastT = performance.now()
+    drag.offset = 0
+    drag.velocity = 0
+    setHeroDragging(true)
+    setHeroDragPx(0)
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+
+  const selectedCategory = CATEGORIES.find((cat) => cat.id === activeCategory) || CATEGORIES[0]
+  const filteredItems = items.filter((item) => matchesCategory(item, selectedCategory))
 
   const toggleRadioPlay = () => {
-    const globalAudio = document.getElementById('hq-cyber-radio');
-    if (!globalAudio) return;
+    const globalAudio = document.getElementById('hq-cyber-radio')
+    if (!globalAudio) return
     if (globalAudio.paused) {
-      globalAudio.play().catch(err => console.log('Audio play blocked', err));
+      globalAudio.play().catch((err) => console.log('Audio play blocked', err))
     } else {
-      globalAudio.pause();
+      globalAudio.pause()
     }
-    setIsPlaying(!globalAudio.paused);
-  };
-
-  useEffect(() => {
-    setStars(Array.from({ length: 40 }).map((_, i) => ({
-      id: i,
-      size: `${Math.random() * 2 + 0.5}px`,
-      left: `${Math.random() * 100}%`,
-      top: `${Math.random() * 100}%`,
-      duration: `${(Math.random() * 3 + 1.5).toFixed(1)}s`,
-      delay: `${(Math.random() * 3).toFixed(1)}s`,
-    })));
-  }, []);
+    setIsPlaying(!globalAudio.paused)
+  }
 
   const handleBuyClick = (item) => {
-    if (purchases[item.id]) return;
-    setModal({ type: 'confirm', item });
-  };
+    if (purchases[item.id]) return
+    setModal({ type: 'confirm', item })
+  }
 
   const closeModal = () => {
-    setModal(null);
-  };
+    setModal(null)
+  }
 
-  // ביצוע רכישה מאובטחת והזרקת סטטוס 'ordered' ראשוני למכונת המצבים בענן!
   const confirmPurchase = async (item) => {
-    const deficit = item.price - balance;
+    const deficit = item.price - balance
     if (deficit > 0) {
-      setModal({ type: 'error', item, deficit });
+      setModal({ type: 'error', item, deficit })
     } else {
-      const newBalance = balance - item.price;
+      const newBalance = balance - item.price
 
       try {
         const { data: userData, error: userContextErr } = await supabase
           .from('users')
           .select('full_name, group_id, username')
           .eq('username', loggedUser)
-          .single();
+          .single()
 
         if (userContextErr || !userData) {
-          alert("תקלה בזיהוי המשתמש הנוכחי בקלאוד.");
-          return;
+          alert('תקלה בזיהוי המשתמש הנוכחי בקלאוד.')
+          return
         }
 
-        const studentFullName = userData.full_name || userData.username;
-        let groupNameStr = 'חנות כללית';
-        let instructorNameStr = 'ממתין לשיוך';
+        const studentFullName = userData.full_name || userData.username
+        let groupNameStr = 'חנות כללית'
+        let instructorNameStr = 'ממתין לשיוך'
 
         if (userData.group_id) {
           const { data: groupData } = await supabase
             .from('groups')
             .select('name, venue, instructor')
             .eq('id', userData.group_id)
-            .single();
+            .single()
 
           if (groupData) {
-            groupNameStr = `${groupData.venue} — ${groupData.name}`;
-            instructorNameStr = groupData.instructor || 'ממתין לשיוך';
+            groupNameStr = `${groupData.venue} — ${groupData.name}`
+            instructorNameStr = groupData.instructor || 'ממתין לשיוך'
           }
         }
 
-        const { error: orderError } = await supabase.from('orders').insert([{
-          student: studentFullName,
-          product: item.name,
-          group_name: groupNameStr,
-          instructor: instructorNameStr,
-          price: item.price,
-          emoji: item.img ? '🖼️' : item.icon, 
-          status: 'ordered' 
-        }]);
+        const { error: orderError } = await supabase.from('orders').insert([
+          {
+            student: studentFullName,
+            product: item.name,
+            group_name: groupNameStr,
+            instructor: instructorNameStr,
+            price: item.price,
+            emoji: item.img ? '🖼️' : item.icon,
+            status: 'ordered',
+          },
+        ])
 
         if (orderError) {
-          alert(`תקלה ברישום הפריט: ${orderError.message}`);
-          return;
+          alert(`תקלה ברישום הפריט: ${orderError.message}`)
+          return
         }
 
-        await supabase.from('users').update({ coins: newBalance }).eq('username', loggedUser);
+        await supabase.from('users').update({ coins: newBalance }).eq('username', loggedUser)
 
-        setBalance(newBalance);
-        setPurchases(prev => ({ ...prev, [item.id]: true }));
-        setModal({ type: 'success', item });
-
+        setBalance(newBalance)
+        setPurchases((prev) => ({ ...prev, [item.id]: true }))
+        setModal({ type: 'success', item })
       } catch (err) {
-        console.error("Unexpected purchase error:", err);
+        console.error('Unexpected purchase error:', err)
       }
     }
-  };
+  }
 
   return (
     <div className="shop-main-container">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;500;600&display=swap');
-        @import url('https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css');
-        
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap');
+
         .shop-main-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #050a14; width: 100%; }
-        
-        .app { 
-          width: 380px; 
-          background: #05010f; 
-          font-family: 'Orbitron', sans-serif; 
-          position: relative; 
-          overflow: hidden; 
-          display: flex; 
-          flex-direction: column; 
-          border-radius: 24px; 
+
+        .app {
+          width: 380px;
+          background-color: #05010f;
+          background-image: linear-gradient(180deg, rgba(5, 1, 15, 0.62) 0%, rgba(5, 1, 15, 0.28) 42%, rgba(5, 1, 15, 0.08) 100%), url('/student-bg.jpg');
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
+          font-family: 'Orbitron', sans-serif;
+          position: relative;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          border-radius: 24px;
           min-height: 700px;
           height: 100vh;
           height: 100dvh;
           max-height: 100dvh;
-          box-shadow: 0 20px 50px rgba(0,0,0,0.8); 
+          box-shadow: 0 20px 50px rgba(0,0,0,0.8);
         }
 
         .shop-scroll-wrap {
@@ -201,22 +370,15 @@ export default function StudentShop() {
           overflow-x: hidden;
           -webkit-overflow-scrolling: touch;
           padding-top: calc(72px + max(env(safe-area-inset-top, 0px), 10px));
-          padding-bottom: 100px;
+          padding-bottom: 96px;
           position: relative;
           z-index: 5;
           scrollbar-width: none;
         }
         .shop-scroll-wrap::-webkit-scrollbar { display: none; }
-        
-        .grid-lines { position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: 0.05; background-image: linear-gradient(rgba(120,80,255,0.6) 1px,transparent 1px), linear-gradient(90deg,rgba(120,80,255,0.6) 1px,transparent 1px); background-size: 40px 40px; animation: gridMove 8s linear infinite; }
-        @keyframes gridMove { from { background-position:0 0; } to { background-position:40px 40px; } }
-        .stars { position:absolute; inset:0; pointer-events:none; z-index:0; }
-        .star { position:absolute; border-radius:50%; background:white; animation:twinkle var(--d) ease-in-out infinite alternate; }
-        @keyframes twinkle { from{opacity:0.05;} to{opacity:0.6;} }
+
         .neon-border { position:absolute; inset:0; border-radius:24px; pointer-events:none; z-index:20; box-shadow:inset 0 0 30px rgba(124,58,237,0.1), 0 0 0 1px rgba(124,58,237,0.3); }
-        .scan-line { position:absolute; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,rgba(124,58,237,0.6),rgba(167,139,250,0.9),rgba(124,58,237,0.6),transparent); animation:scanMove 4s linear infinite; z-index:2; pointer-events:none; }
-        @keyframes scanMove { from{top:0;opacity:0;} 5%{opacity:1;} 95%{opacity:1;} to{top:100%;opacity:0;} }
-        
+
         .top-banner {
           position: absolute;
           top: 0;
@@ -224,13 +386,11 @@ export default function StudentShop() {
           right: 0;
           width: 100%;
           z-index: 100;
-          background: rgba(10, 3, 28, 0.97);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          border-bottom: 1px solid rgba(124,58,237,0.45);
+          background: transparent;
+          border-bottom: none;
           padding: max(env(safe-area-inset-top, 0px), 10px) 16px 12px;
-          overflow: hidden;
-          box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+          overflow: visible;
+          box-shadow: none;
         }
         .top-banner-row {
           display: flex;
@@ -240,33 +400,6 @@ export default function StudentShop() {
           direction: ltr;
           min-height: 58px;
         }
-        .banner-scan { position: absolute; left:0; right:0; height:1px; background: linear-gradient(90deg,transparent,rgba(124,58,237,0.8) 40%,rgba(56,189,248,1) 50%,rgba(124,58,237,0.8) 60%,transparent); animation: bannerScan 3s ease-in-out infinite; pointer-events:none; z-index:2; }
-        @keyframes bannerScan { 0% { top: 0; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
-
-        .balance-chip-banner {
-          flex-shrink: 0;
-          background: rgba(251,191,36,0.12);
-          border: 1px solid rgba(251,191,36,0.4);
-          border-radius: 20px;
-          padding: 7px 14px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 2px;
-          direction: rtl;
-        }
-        .balance-chip-banner .bal-num {
-          font-size: 17px;
-          font-weight: 900;
-          line-height: 1;
-          background: linear-gradient(135deg,#fbbf24,#fde68a);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-          animation: numGlow 2s ease-in-out infinite;
-        }
-        @keyframes numGlow { 0%,100%{filter:drop-shadow(0 0 4px rgba(251,191,36,0.3));} 50%{filter:drop-shadow(0 0 12px rgba(251,191,36,0.8));} }
-        .bal-label { font-size: 9px; color: rgba(251,191,36,0.7); letter-spacing: 0; font-weight: 700; }
 
         .banner-logo {
           width: 56px;
@@ -302,74 +435,319 @@ export default function StudentShop() {
         @keyframes haloPulse { 0%,100%{transform:scale(1);opacity:0.7;} 50%{transform:scale(1.15);opacity:1;} }
         .logo-img { width:56px; height:56px; border-radius:50%; position:relative; z-index:2; object-fit:cover; background:rgba(255,255,255,0.9); padding:3px; pointer-events:none; }
 
-        .shop-label { position:relative; z-index:10; background:linear-gradient(90deg,rgba(124,58,237,0.15),rgba(124,58,237,0.05)); border-bottom:1px solid rgba(124,58,237,0.25); padding:8px 16px; display:flex; align-items:center; gap:8px; direction: rtl; }
-        .shop-label-text { font-size:13px; font-weight:700; color:#e0d7ff; letter-spacing:2px; font-family:'Orbitron',sans-serif; }
-        .shop-label-line { flex:1; height:1px; background:linear-gradient(90deg,rgba(124,58,237,0.5),transparent); }
+        .shop-body {
+          position: relative;
+          z-index: 10;
+          padding: 4px 14px 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
 
-        .shop-scroll { position:relative; z-index:10; padding:12px 12px 8px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-        .item-card { background:rgba(15,5,40,0.85); border:1px solid rgba(124,58,237,0.3); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; transition:border-color 0.2s, box-shadow 0.2s; }
-        .item-card:hover { border-color:rgba(167,139,250,0.7); box-shadow:0 0 16px rgba(124,58,237,0.3); }
-        .item-card.purchased { border-color:rgba(34,197,94,0.5); box-shadow:0 0 12px rgba(34,197,94,0.2); }
-        
-        .item-img { width:100%; aspect-ratio:1; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#0f0328,#1a0545); font-size:52px; border-bottom:1px solid rgba(124,58,237,0.2); position:relative; overflow:hidden; }
-        .item-img img { width:100%; height:100%; object-fit:cover; }
+        .shop-hero-shell {
+          position: relative;
+          z-index: 2;
+          margin: 28px 0 6px;
+          padding: 0;
+          direction: ltr;
+        }
+        .shop-hero-viewport {
+          overflow: hidden;
+          /* מקום ליציאה של המוצר מעל צורת ה־SVG */
+          padding-top: 28px;
+          padding-bottom: 2px;
+          margin-top: 0;
+          direction: ltr;
+          cursor: grab;
+          touch-action: pan-y;
+          user-select: none;
+        }
+        .shop-hero-viewport.is-dragging {
+          cursor: grabbing;
+        }
+        .shop-hero-track {
+          display: flex;
+          gap: 12px;
+          direction: ltr;
+          transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: transform;
+        }
+        .shop-hero-track.is-dragging {
+          transition: none;
+        }
+        .shop-hero-track .shop-hero-promo {
+          flex: 0 0 calc(100% - 64px);
+          width: calc(100% - 64px);
+          pointer-events: none;
+        }
+        .shop-hero-dots {
+          position: relative;
+          z-index: 2;
+          display: flex;
+          justify-content: center;
+          gap: 7px;
+          margin-top: 12px;
+          direction: ltr;
+        }
+        .shop-hero-dot {
+          width: 16px;
+          height: 4px;
+          border-radius: 999px;
+          border: none;
+          padding: 0;
+          background: #4c1d95;
+          cursor: pointer;
+        }
+        .shop-hero-dot.active {
+          background: #22d3ee;
+          box-shadow: 0 0 10px rgba(34, 211, 238, 0.8);
+        }
 
-        .item-info { padding:10px 10px 8px; display:flex; flex-direction:column; gap:6px; flex:1; direction: rtl; font-family:'Exo 2',sans-serif; }
-        .item-name { font-size:11.5px; font-weight:700; color:#d4ccff; letter-spacing:0.5px; text-align:center; min-height:28px; display:flex; align-items:center; justify-content:center; }
-        .item-price { display:flex; align-items:center; justify-content:center; gap:4px; background:rgba(251,191,36,0.1); border:1px solid rgba(251,191,36,0.25); border-radius:8px; padding:4px 6px; }
-        .price-num { font-size:13px; font-weight:700; color:#fbbf24; font-family:'Orbitron',sans-serif; }
-        .price-label { font-size:9px; color:rgba(251,191,36,0.6); letter-spacing:1px; }
+        .cat-slider-wrap {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+        }
+        .cat-slider {
+          display: flex;
+          gap: 10px;
+          overflow-x: auto;
+          overflow-y: visible;
+          padding: 10px 2px 8px;
+          direction: rtl;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+        }
+        .cat-slider::-webkit-scrollbar { display: none; }
+        .cat-tile {
+          flex: 0 0 auto;
+          width: 72px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 7px;
+          border: none;
+          background: transparent;
+          padding: 0;
+          cursor: pointer;
+        }
+        .cat-tile-icon {
+          width: 58px;
+          height: 58px;
+          border-radius: 18px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #fff;
+          border: 1px solid rgba(255,255,255,0.14);
+          box-shadow: 0 10px 18px rgba(0,0,0,0.22);
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .cat-tile-icon svg {
+          width: 24px;
+          height: 24px;
+          stroke: #fff;
+          fill: none;
+          stroke-width: 2;
+        }
+        .cat-tile:nth-child(1) .cat-tile-icon { background: linear-gradient(145deg, #8b5cf6, #6366f1); }
+        .cat-tile:nth-child(2) .cat-tile-icon { background: linear-gradient(145deg, #f472b6, #fb7185); }
+        .cat-tile:nth-child(3) .cat-tile-icon { background: linear-gradient(145deg, #38bdf8, #6366f1); }
+        .cat-tile:nth-child(4) .cat-tile-icon { background: linear-gradient(145deg, #a78bfa, #c084fc); }
+        .cat-tile:nth-child(5) .cat-tile-icon { background: linear-gradient(145deg, #22d3ee, #818cf8); }
+        .cat-tile:nth-child(6) .cat-tile-icon { background: linear-gradient(145deg, #f59e0b, #f97316); }
+        .cat-tile.active .cat-tile-icon {
+          transform: scale(1.04);
+          box-shadow: 0 0 0 2px rgba(224, 242, 254, 0.55), 0 12px 22px rgba(124, 58, 237, 0.35);
+        }
+        .cat-tile-label {
+          font-family: 'Exo 2', sans-serif;
+          font-size: 11px;
+          font-weight: 600;
+          color: rgba(226, 232, 255, 0.72);
+        }
+        .cat-tile.active .cat-tile-label { color: #fff; }
 
-        .buy-btn { width:100%; padding:7px 4px; background:linear-gradient(135deg,rgba(124,58,237,0.8),rgba(79,70,229,0.8)); border:1px solid rgba(167,139,250,0.5); border-radius:10px; color:#e0d7ff; font-family:'Exo 2',sans-serif; font-size:11px; font-weight:700; letter-spacing:1px; cursor:pointer; }
-        .buy-btn.bought { background:linear-gradient(135deg,rgba(22,163,74,0.6),rgba(16,185,129,0.6)); border-color:rgba(34,197,94,0.5); color:#86efac; cursor:default; font-size:9px; }
+        .products-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          direction: rtl;
+          padding: 0 2px;
+        }
+        .products-head h3 {
+          margin: 0;
+          font-family: 'Exo 2', sans-serif;
+          font-size: 14px;
+          font-weight: 700;
+          color: #f3e8ff;
+        }
+        .products-head span {
+          font-family: 'Exo 2', sans-serif;
+          font-size: 11px;
+          color: rgba(196, 181, 253, 0.75);
+        }
 
-        .nav { 
-          position: absolute; 
-          bottom: 0; 
-          left: 0;
-          right: 0;
+        .shop-scroll {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+        }
+
+        .item-card {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          border-radius: 20px;
+          background: rgba(12, 6, 32, 0.42);
+          border: 1px solid rgba(167, 139, 250, 0.38);
+          box-shadow:
+            inset 0 0 0 0.5px rgba(255,255,255,0.06),
+            0 10px 24px rgba(0, 0, 0, 0.28);
+          backdrop-filter: blur(14px) saturate(1.25);
+          -webkit-backdrop-filter: blur(14px) saturate(1.25);
+          transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+        }
+        .item-card:hover {
+          border-color: rgba(244, 114, 182, 0.55);
+          box-shadow:
+            inset 0 0 0 0.5px rgba(255,255,255,0.08),
+            0 0 20px rgba(167, 139, 250, 0.22),
+            0 12px 28px rgba(0, 0, 0, 0.34);
+          transform: translateY(-1px);
+        }
+        .item-card.purchased {
+          border-color: rgba(52, 211, 153, 0.55);
+        }
+
+        .item-img {
+          position: relative;
+          z-index: 0;
           width: 100%;
-          z-index: 100; 
-          background: rgba(10,3,28,.98); 
-          border-top: 1px solid rgba(124,58,237,.5); 
-          padding: 10px 0 18px; 
-          box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
+          aspect-ratio: 1.05;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 48px;
+          overflow: hidden;
+          padding: 14px;
+          background: transparent;
+        }
+        .item-img img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          border-radius: 0;
+          background: transparent;
+          filter: drop-shadow(0 8px 14px rgba(0,0,0,0.28));
+        }
+
+        .item-info {
+          position: relative;
+          z-index: 2;
+          padding: 10px 10px 11px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          flex: 1;
+          direction: rtl;
+          font-family: 'Exo 2', sans-serif;
+          background: rgba(0, 0, 0, 0.22);
+          border-top: 1px solid rgba(167, 139, 250, 0.22);
+          backdrop-filter: blur(16px) saturate(1.35);
+          -webkit-backdrop-filter: blur(16px) saturate(1.35);
+        }
+        .item-name {
+          font-size: 12px;
+          font-weight: 700;
+          color: #f5f0ff;
+          letter-spacing: 0;
+          text-align: right;
+          min-height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          line-height: 1.25;
+        }
+        .item-meta {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+        }
+        .item-price {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          color: #fbbf24;
+        }
+        .price-coin {
           flex-shrink: 0;
+          display: block;
+          filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));
         }
-        
-        .ni { display:flex; justify-content:space-around; align-items:center }
-        .n { display:flex; flex-direction:column; align-items:center; gap:5px; cursor:pointer; padding:6px 8px; border-radius:14px; transition:all .25s; border:1px solid transparent; background:transparent }
-        .n.act { background:linear-gradient(160deg,rgba(124,58,237,.25),rgba(79,70,229,.15)); border:1px solid rgba(167,139,250,.55); box-shadow:0 0 14px rgba(124,58,237,.3) }
-        .nd { width:30px; height:30px; display:flex; align-items:center; justify-content:center }
-        .nl { font-family:'Orbitron',sans-serif; font-size:7.5px; color:#6b7280; letter-spacing:1px; text-transform:uppercase }
-        .n.act .nl { color:#c4b5fd }
-
-        /* 🟢 פתרון הבעיה: הפיכת ה-Overlay לקבוע וצף במרכז המוחלט של ה-Viewport */
-        .modal-overlay { 
-          position: fixed; 
-          inset: 0; 
-          z-index: 200; /* 🟢 גבוה יותר מה-Navbar הצף כדי שלא יוסתר */
-          background: rgba(5,1,15,0.92); 
-          display: flex; 
-          align-items: center; /* 🟢 מרכוז אנכי מושלם */
-          justify-content: center; 
-          padding: 20px; 
+        .price-num {
+          font-size: 14px;
+          font-weight: 800;
+          font-family: 'Orbitron', sans-serif;
         }
-
-        /* 🟢 הגדרת רוחב קבוע וחסין לתיבת הדיאלוג שלא תתפשט על פני כל המסך במחשב */
-        .modal-box { 
-          background: linear-gradient(135deg,#0f0328,#1a0545); 
-          border: 1px solid rgba(124,58,237,0.6); 
-          border-radius: 20px; 
-          padding: 24px 20px 20px; 
-          width: 340px; 
-          max-width: 90%; 
-          box-shadow: 0 0 50px rgba(124,58,237,0.5); 
-          text-align: center; 
-          direction: rtl; 
-          font-family: 'Exo 2',sans-serif; 
+        .buy-btn {
+          flex-shrink: 0;
+          min-width: 44px;
+          height: 34px;
+          padding: 0 10px;
+          border-radius: 12px;
+          border: 1px solid rgba(251, 113, 133, 0.45);
+          background: linear-gradient(135deg, #a855f7 0%, #ec4899 55%, #f97316 100%);
+          color: #fff;
+          font-family: 'Exo 2', sans-serif;
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
+          box-shadow: 0 8px 16px rgba(236, 72, 153, 0.28);
+        }
+        .buy-btn.bought {
+          min-width: auto;
+          background: linear-gradient(135deg, rgba(22,163,74,0.7), rgba(16,185,129,0.7));
+          border-color: rgba(34,197,94,0.45);
+          color: #bbf7d0;
+          box-shadow: none;
+          font-size: 9px;
+          cursor: default;
         }
 
+        .shop-empty {
+          grid-column: 1 / -1;
+          text-align: center;
+          color: #8b7eb8;
+          font-size: 12px;
+          padding: 36px 10px;
+          font-family: 'Exo 2', sans-serif;
+        }
+
+        .modal-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 200;
+          background: rgba(5,1,15,0.92);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+        }
+        .modal-box {
+          background: linear-gradient(135deg,#0f0328,#1a0545);
+          border: 1px solid rgba(124,58,237,0.6);
+          border-radius: 20px;
+          padding: 24px 20px 20px;
+          width: 340px;
+          max-width: 90%;
+          box-shadow: 0 0 50px rgba(124,58,237,0.5);
+          text-align: center;
+          direction: rtl;
+          font-family: 'Exo 2',sans-serif;
+        }
         .modal-icon { font-size:44px; margin-bottom:10px; display:flex; align-items:center; justify-content:center; }
         .modal-icon img { width:64px; height:64px; border-radius:10px; object-fit:cover; }
         .modal-title { font-size:14px; font-weight:700; color:#e0d7ff; margin-bottom:8px; }
@@ -381,16 +759,10 @@ export default function StudentShop() {
       `}</style>
 
       <div className="app" id="shopApp">
-        <div className="scan-line"></div>
         <div className="neon-border"></div>
-        <div className="grid-lines"></div>
-
-        <div className="stars">
-          {stars.map(s => <div key={s.id} className="star" style={{ width: s.size, height: s.size, left: s.left, top: s.top, animationDuration: s.duration, animationDelay: s.delay }} />)}
-        </div>
+        <StudentTopFade />
 
         <div className="top-banner">
-          <div className="banner-scan" />
           <div className="top-banner-row">
             <button
               type="button"
@@ -400,75 +772,116 @@ export default function StudentShop() {
             >
               <div className="logo-halo" />
               <div className="neon-ring" />
-              <div className="neon-ring2"><div className="ring2-dot" /></div>
               <img className="logo-img" src={aragonLogo} alt="Aragon" />
             </button>
 
-            <div className="balance-chip-banner">
-              <span className="bal-num">{balance}</span>
-              <span className="bal-label">אראגונים</span>
-            </div>
+            <AuroraCard balance={balance} />
           </div>
         </div>
 
         <div className="shop-scroll-wrap">
-        <div className="shop-label">
-          <span>🛍️</span>
-          <span className="shop-label-text">חנות אראגון</span>
-          <div className="shop-label-line"></div>
-        </div>
-
-        <div className="shop-scroll">
-          {items.length === 0 ? (
-            <div style={{ gridColumn: '1/-1', textAlign: 'center', color: '#4a4a7a', fontSize: '12px', padding: '40px 10px', fontFamily: 'sans-serif' }}>טוען מוצרים מהקלאוד... ⏳</div>
-          ) : (
-            items.map(item => {
-              const bought = purchases[item.id];
-              return (
-                <div key={item.id} className={`item-card ${bought ? 'purchased' : ''}`}>
-                  <div className="item-img">
-                    {item.img ? <img src={item.img} alt={item.name} /> : item.icon}
-                  </div>
-                  <div className="item-info">
-                    <div className="item-name">{item.name}</div>
-                    <div className="item-price">
-                      <span className="price-num">{item.price}</span>
-                      <span className="price-label">🪙 COINS</span>
-                    </div>
-                    <button className={`buy-btn ${bought ? 'bought' : ''}`} type="button" onClick={() => handleBuyClick(item)}>
-                      {bought ? '✅ נרכש - ממתין שילוח' : 'רכישה'}
-                    </button>
-                  </div>
+          <div className="shop-body">
+            <section className="shop-hero-shell" aria-label="פרומו חנות">
+              <div
+                className={`shop-hero-viewport${heroDragging ? ' is-dragging' : ''}`}
+                ref={heroViewportRef}
+                onPointerDown={onHeroPointerDown}
+              >
+                <div
+                  className={`shop-hero-track${heroDragging ? ' is-dragging' : ''}`}
+                  style={{
+                    transform: heroStep > 0
+                      ? `translateX(${-(heroIndex * heroStep) + heroDragPx}px)`
+                      : undefined,
+                  }}
+                >
+                  {HERO_SLIDES.map((slide) => (
+                    <ShopHeroPromoCard
+                      key={slide.id}
+                      title={slide.title}
+                      subtitle={slide.subtitle}
+                      img={slide.img}
+                      icon={slide.icon}
+                      visualScale={slide.visualScale}
+                      gradientId={`shop-hero-promo-grad-${slide.id}`}
+                      style={heroCardW > 0 ? { flex: `0 0 ${heroCardW}px`, width: heroCardW } : undefined}
+                    />
+                  ))}
                 </div>
-              );
-            })
-          )}
-        </div>
-        </div>
-    
-        {/* 📋 Navbar */}
-        <div className="nav">
-          <div className="ni">
-            <button className="n" type="button" onClick={() => navigate('/student')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><polygon points="15,3 27,13 3,13" fill="#7c3aed"/><polygon points="3,13 15,3 15,14" fill="#4c1d95" opacity=".9"/><rect x="6" y="13" width="18" height="13" rx="1" fill="#a78bfa"/><polygon points="24,13 27,10 27,22 24,26" fill="#5b21b6" opacity=".9"/><rect x="12" y="19" width="6" height="7" rx="1" fill="#4c1d95"/><circle cx="17" cy="23" r="1" fill="#c4b5fd"/></svg></div>
-              <span className="nl">בית</span>
-            </button>
-            <button className="n act" type="button" onClick={() => navigate('/student/shop')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="5" y="13" width="20" height="14" rx="2" fill="#a78bfa"/><polygon points="25,13 28,11 28,25 25,27" fill="#5b21b6" opacity=".9"/><polygon points="5,13 8,10 28,10 25,13" fill="#7c3aed"/><path d="M10 13 Q10 7 15 7 Q20 7 20 13" fill="none" stroke="#c4b5fd" strokeWidth="2" strokeLinecap="round"/></svg></div>
-              <span className="nl">חנות</span>
-            </button>
-            <button className="n" type="button" onClick={() => navigate('/student/missions')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="5" y="8" width="18" height="20" rx="2" fill="#7c3aed"/><polygon points="23,8 26,6 26,26 23,28" fill="#4c1d95" opacity="0.95"/><polygon points="5,8 8,6 26,6 23,8" fill="#a78bfa"/><rect x="11" y="5" width="8" height="5" rx="2" fill="#c4b5fd"/><line x1="8" y1="14" x2="18" y2="14" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round"/><line x1="8" y1="18" x2="16" y2="18" stroke="#c4b5fd" strokeWidth="1.5" strokeLinecap="round"/></svg></div>
-              <span className="nl">משימות</span>
-            </button>
-            <button className="n" type="button" onClick={() => navigate('/student/profile')}>
-              <div className="nd"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="3" y="9" width="22" height="16" rx="2" fill="#a78bfa"/><polygon points="25,9 28,7 28,23 25,25" fill="#5b21b6" opacity="0.9"/><polygon points="3,9 6,7 28,7 25,9" fill="#7c3aed"/><circle cx="11" cy="17" r="5" fill="#7c3aed"/><circle cx="11" cy="15" r="2.2" fill="#c4b5fd"/><path d="M6.5 22 Q11 19 15.5 22" fill="#c4b5fd"/></svg></div>
-              <span className="nl">פרופיל</span>
-            </button>
-            <button className="n" type="button" onClick={() => navigate('/student/updates')}>
-              <div className="nd"><StudentNavUpdatesIcon unreadCount={unreadUpdates} /></div>
-              <span className="nl">עדכונים</span>
-            </button>
+              </div>
+              <div className="shop-hero-dots">
+                {HERO_SLIDES.map((slide, index) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    className={`shop-hero-dot ${index === heroIndex ? 'active' : ''}`}
+                    aria-label={`שקף ${index + 1}`}
+                    onClick={() => goToHero(index)}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="cat-slider-wrap" aria-label="קטגוריות">
+              <div className="cat-slider">
+                {CATEGORIES.map((category) => {
+                  const Icon = category.Icon
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      className={`cat-tile ${activeCategory === category.id ? 'active' : ''}`}
+                      onClick={() => setActiveCategory(category.id)}
+                    >
+                      <span className="cat-tile-icon">
+                        <Icon aria-hidden />
+                      </span>
+                      <span className="cat-tile-label">{category.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+
+            <div className="products-head">
+              <h3>מוצרים</h3>
+              <span>{filteredItems.length} פריטים</span>
+            </div>
+
+            <div className="shop-scroll">
+              {items.length === 0 ? (
+                <div className="shop-empty">טוען מוצרים מהקלאוד...</div>
+              ) : filteredItems.length === 0 ? (
+                <div className="shop-empty">אין מוצרים בקטגוריה הזו כרגע</div>
+              ) : (
+                filteredItems.map((item) => {
+                  const bought = purchases[item.id]
+                  return (
+                    <div key={item.id} className={`item-card ${bought ? 'purchased' : ''}`}>
+                      <div className="item-img">
+                        {item.img ? <ShopProductImage src={item.img} alt={item.name} /> : item.icon}
+                      </div>
+                      <div className="item-info">
+                        <div className="item-name">{item.name}</div>
+                        <div className="item-meta">
+                          <div className="item-price">
+                            <AragonCoinIcon size={15} className="price-coin" />
+                            <span className="price-num">{item.price}</span>
+                          </div>
+                          <button
+                            className={`buy-btn ${bought ? 'bought' : ''}`}
+                            type="button"
+                            onClick={() => handleBuyClick(item)}
+                          >
+                            {bought ? 'נרכש' : 'רכישה'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
           </div>
         </div>
 
@@ -476,13 +889,23 @@ export default function StudentShop() {
           <div className="modal-overlay">
             {modal.type === 'confirm' && (
               <div className="modal-box">
-                <div className="modal-icon">{modal.item.img ? <img src={modal.item.img} alt={modal.item.name} /> : modal.item.icon}</div>
+                <div className="modal-icon">
+                  {modal.item.img ? <img src={modal.item.img} alt={modal.item.name} /> : modal.item.icon}
+                </div>
                 <div className="modal-title">אישור רכישה</div>
-                <div className="modal-product" style={{ color: '#fbbf24', fontSize: '13px', fontWeight: 'bold' }}>{modal.item.name}</div>
-                <div className="modal-price" style={{ color: '#a78bfa', fontSize: '11px', marginTop: '4px' }}>🪙 {modal.item.price} מטבעות</div>
+                <div className="modal-product" style={{ color: '#fbbf24', fontSize: '13px', fontWeight: 'bold' }}>
+                  {modal.item.name}
+                </div>
+                <div className="modal-price" style={{ color: '#a78bfa', fontSize: '11px', marginTop: '4px' }}>
+                  🪙 {modal.item.price} מטבעות
+                </div>
                 <div className="modal-btns">
-                  <button className="modal-btn cancel" type="button" onClick={closeModal}>ביטול</button>
-                  <button className="modal-btn confirm" type="button" onClick={() => confirmPurchase(modal.item)}>אישור ✓</button>
+                  <button className="modal-btn cancel" type="button" onClick={closeModal}>
+                    ביטול
+                  </button>
+                  <button className="modal-btn confirm" type="button" onClick={() => confirmPurchase(modal.item)}>
+                    אישור ✓
+                  </button>
                 </div>
               </div>
             )}
@@ -490,21 +913,29 @@ export default function StudentShop() {
               <div className="modal-box">
                 <div className="modal-icon">❌</div>
                 <div className="modal-title">יתרה לא מספיקה</div>
-                <div className="modal-deficit" style={{ color: '#ff5555', fontSize: '12px' }}>חסרים לך {modal.deficit} מטבעות 🪙</div>
-                <button className="modal-btn close-btn" type="button" onClick={closeModal}>אישור</button>
+                <div className="modal-deficit" style={{ color: '#ff5555', fontSize: '12px' }}>
+                  חסרים לך {modal.deficit} מטבעות 🪙
+                </div>
+                <button className="modal-btn close-btn" type="button" onClick={closeModal}>
+                  אישור
+                </button>
               </div>
             )}
             {modal.type === 'success' && (
               <div className="modal-box">
                 <div className="modal-icon">🎉</div>
                 <div className="modal-title">נרכש בהצלחה!</div>
-                <div className="modal-success" style={{ color: '#00e676', fontSize: '12px' }}>המוצר ממתין לשילוח במערכת 📦</div>
-                <button className="modal-btn close-btn" type="button" onClick={closeModal}>סגור</button>
+                <div className="modal-success" style={{ color: '#00e676', fontSize: '12px' }}>
+                  המוצר ממתין לשילוח במערכת 📦
+                </div>
+                <button className="modal-btn close-btn" type="button" onClick={closeModal}>
+                  סגור
+                </button>
               </div>
             )}
           </div>
         )}
       </div>
     </div>
-  );
+  )
 }

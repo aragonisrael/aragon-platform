@@ -1,5 +1,6 @@
 import { AuthProvider } from './context/AuthContext';
 import PushNotificationsSetup from './components/PushNotificationsSetup';
+import AppUpdateGate from './components/AppUpdateGate';
 import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { supabase } from './supabaseClient';
@@ -7,6 +8,7 @@ import Login from './pages/Login';
 import ProtectedRoute from './components/ProtectedRoute'; 
 
 // עמודי עולם התלמיד
+import StudentShell from './pages/student/StudentShell';
 import StudentHome from './pages/student/StudentHome';
 import StudentShop from './pages/student/StudentShop';
 import StudentMissions from './pages/student/StudentMissions';
@@ -16,6 +18,7 @@ import StudentHomeGame from './pages/student/StudentGame';
 import LightsGame from './pages/student/LightsGame'; // ודא שהנתיב לתיקייה מדויק
 
 // עמודי עולם המדריך 👨‍🏫
+import InstructorShell from './pages/instructor/InstructorShell';
 import InstructorHome from './pages/instructor/InstructorHome';
 import InstructorTasks from './pages/instructor/InstructorTasks';
 import InstructorGroups from './pages/instructor/InstructorGroups';
@@ -136,6 +139,7 @@ export default function App() {
   return (
     <AuthProvider>
       <PushNotificationsSetup />
+      <AppUpdateGate />
       <audio id="hq-cyber-radio" src="https://listen.181fm.com/181-power_128k.mp3" preload="none" />
       <TrialLeadGlobalPopup />
 
@@ -143,22 +147,26 @@ export default function App() {
         <Route path="/" element={<Login />} />
         
         {/* 🎓 עולם התלמיד */}
-        <Route path="/student" element={<ProtectedRoute allowedRoles={['student']}><StudentHome /></ProtectedRoute>} />
-        <Route path="/student/shop" element={<ProtectedRoute allowedRoles={['student']}><StudentShop /></ProtectedRoute>} />
-        <Route path="/student/missions" element={<ProtectedRoute allowedRoles={['student']}><StudentMissions /></ProtectedRoute>} />
-        <Route path="/student/profile" element={<ProtectedRoute allowedRoles={['student']}><StudentProfile /></ProtectedRoute>} />
-        <Route path="/student/updates" element={<ProtectedRoute allowedRoles={['student']}><StudentUpdates /></ProtectedRoute>} />
+        <Route element={<ProtectedRoute allowedRoles={['student']}><StudentShell /></ProtectedRoute>}>
+          <Route path="/student" element={<StudentHome />} />
+          <Route path="/student/shop" element={<StudentShop />} />
+          <Route path="/student/missions" element={<StudentMissions />} />
+          <Route path="/student/profile" element={<StudentProfile />} />
+          <Route path="/student/updates" element={<StudentUpdates />} />
+        </Route>
         <Route path="/student/game" element={<ProtectedRoute allowedRoles={['student', 'instructor', 'temp_instructor']}><StudentHomeGame /></ProtectedRoute>} />
         <Route path="/student/games/lights" element={<ProtectedRoute allowedRoles={['student', 'instructor', 'temp_instructor']}><LightsGame /></ProtectedRoute>} />
         
         {/* 👨‍🏫 עולם המדריך - פתוח כעת רשמית גם למדריכים קבועים וגם למדריכים זמניים (temp_instructor) */}
-        <Route path="/instructor" element={<ProtectedRoute allowedRoles={['instructor', 'temp_instructor']}><InstructorHome /></ProtectedRoute>} />
-        <Route path="/instructor/tasks" element={<ProtectedRoute allowedRoles={['instructor', 'temp_instructor']}><InstructorTasks /></ProtectedRoute>} />
-        <Route path="/instructor/groups" element={<ProtectedRoute allowedRoles={['instructor', 'temp_instructor']}><InstructorGroups /></ProtectedRoute>} />
-        <Route path="/instructor/benefits" element={<ProtectedRoute allowedRoles={['instructor', 'temp_instructor']}><InstructorBenefits /></ProtectedRoute>} />
-        <Route path="/instructor/updates" element={<ProtectedRoute allowedRoles={['instructor', 'temp_instructor']}><InstructorUpdates /></ProtectedRoute>} />
-        <Route path="/instructor/schedule" element={<ProtectedRoute allowedRoles={['instructor', 'temp_instructor']}><InstructorSchedule /></ProtectedRoute>} />
-        <Route path="/instructor/profile" element={<ProtectedRoute allowedRoles={['instructor', 'temp_instructor']}><InstructorProfile /></ProtectedRoute>} />
+        <Route element={<ProtectedRoute allowedRoles={['instructor', 'temp_instructor']}><InstructorShell /></ProtectedRoute>}>
+          <Route path="/instructor" element={<InstructorHome />} />
+          <Route path="/instructor/tasks" element={<InstructorTasks />} />
+          <Route path="/instructor/groups" element={<InstructorGroups />} />
+          <Route path="/instructor/benefits" element={<InstructorBenefits />} />
+          <Route path="/instructor/updates" element={<InstructorUpdates />} />
+          <Route path="/instructor/schedule" element={<InstructorSchedule />} />
+          <Route path="/instructor/profile" element={<InstructorProfile />} />
+        </Route>
         
         {/* 💻 עולם האדמין הראשי */}
         <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />

@@ -61,6 +61,8 @@ DROP POLICY IF EXISTS "users_self_update" ON public.users;
 DROP POLICY IF EXISTS "users_staff_insert" ON public.users;
 DROP POLICY IF EXISTS "users_staff_update" ON public.users;
 DROP POLICY IF EXISTS "users_admin_delete" ON public.users;
+DROP POLICY IF EXISTS "users_staff_delete" ON public.users;
+DROP POLICY IF EXISTS "users_instructor_delete_students" ON public.users;
 
 GRANT SELECT ON public.users TO anon, authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.users TO authenticated;
@@ -99,9 +101,15 @@ WITH CHECK (
   OR public.is_staff_logistics() = true
 );
 
-CREATE POLICY "users_admin_delete"
+CREATE POLICY "users_staff_delete"
 ON public.users FOR DELETE TO authenticated
-USING (public.is_staff_management() = true);
+USING (
+  public.is_staff_management() = true
+  OR (
+    public.is_staff_instructor() = true
+    AND role = 'student'
+  )
+);
 
 -- ========== orders ==========
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;

@@ -130,8 +130,8 @@ export default function AdminSidebar({ active = 'home' }) {
   const navigate = useNavigate();
   const { logoutContext } = useAuth();
 
-  const handleLogout = () => {
-    logoutContext();
+  const handleLogout = async () => {
+    await logoutContext();
     navigate('/', { replace: true });
   };
 
