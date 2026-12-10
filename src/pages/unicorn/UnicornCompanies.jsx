@@ -36,6 +36,21 @@ function money(value) {
   return new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 }).format(Number(value) || 0);
 }
 
+function formatUpdatedAt(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('he-IL', {
+    timeZone: 'Asia/Jerusalem',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
 function pushSpark(existing, changePercent) {
   const arr = Array.isArray(existing) ? existing.map(Number).filter((n) => Number.isFinite(n)) : [];
   const last = arr.length ? arr[arr.length - 1] : 100;
@@ -162,6 +177,7 @@ export default function UnicornCompanies() {
         raised_amount: Number.isFinite(raised) ? raised : 0,
         award_title: draft.award_title.trim() || null,
         sparkline: pushSpark(row.sparkline, changePercent),
+        updated_at: new Date().toISOString(),
       })
       .eq('id', row.id);
 
@@ -383,7 +399,8 @@ export default function UnicornCompanies() {
       <style>{`
         .um-note { background:#12180a; border:1px solid #3a4a12; color:#d6e38a; border-radius:10px; padding:12px 14px; font-size:13px; margin-bottom:16px; line-height:1.5; }
         .um-table-wrap { background:#070e1c; border:1px solid #1a2a4a; border-radius:12px; }
-        .um-table { width:100%; border-collapse:collapse; min-width:980px; }
+        .um-table { width:100%; border-collapse:collapse; min-width:1100px; }
+        .um-updated { color:#8aa0bc; font-size:13px; font-weight:700; white-space:nowrap; direction:ltr; display:inline-block; }
         .um-table th { padding:12px 14px; font-size:13px; color:#e8f0fa; text-align:right; border-bottom:1px solid #0d1a2e; background:#060b18; }
         .um-table td { padding:12px 14px; border-bottom:1px solid #0a1428; vertical-align:middle; }
         .um-input { width:100%; background:#060b18; border:1px solid #1a2a4a; color:#e0f0ff; border-radius:8px; padding:8px 10px; font-size:13px; }
@@ -448,6 +465,7 @@ export default function UnicornCompanies() {
                 <th>שינוי %</th>
                 <th>גויס ₪</th>
                 <th>תואר</th>
+                <th>עודכן</th>
                 <th></th>
               </tr>
             </thead>
@@ -529,6 +547,9 @@ export default function UnicornCompanies() {
                     </td>
                     <td>
                       <input className="um-input" value={draft.award_title} placeholder="בלי תואר" onChange={(e) => updateDraft(row.id, 'award_title', e.target.value)} disabled={offline} />
+                    </td>
+                    <td>
+                      <span className="um-updated" dir="ltr">{formatUpdatedAt(row.updated_at || row.created_at)}</span>
                     </td>
                     <td>
                       <button type="button" className="um-save" disabled={offline || savingId === row.id} onClick={() => saveRow(row)}>
