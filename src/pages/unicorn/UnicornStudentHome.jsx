@@ -147,6 +147,14 @@ function unitPrice(value) {
   return Math.round((Number(value) || 0) * 100) / 100;
 }
 
+function heldShareCount(orders) {
+  const symbols = [...new Set(orders.map((row) => row.symbol).filter(Boolean))];
+  return symbols.reduce((sum, symbol) => {
+    const owned = shareSum(orders, symbol, 'buy', 'approved') - shareSum(orders, symbol, 'sell', 'approved');
+    return sum + Math.max(0, owned);
+  }, 0);
+}
+
 const SPLASH_MS = 1000;
 
 const ORBS = [
@@ -886,7 +894,7 @@ export default function UnicornStudentHome() {
   };
 
   useEffect(() => {
-    if (tab !== 'invest') return undefined;
+    if (tab !== 'invest' && tab !== 'home') return undefined;
     let cancelled = false;
 
     const pull = async () => {
@@ -1089,7 +1097,12 @@ export default function UnicornStudentHome() {
     const shares = shareSum(brokerOrders, row.symbol, 'buy', 'approved') - shareSum(brokerOrders, row.symbol, 'sell', 'approved');
     return sum + (shares > 0 ? shares * unitPrice(row.price) : 0);
   }, 0);
+  const approvedAssets = cashRequests.filter((row) => row.status === 'approved');
+  const heldShares = heldShareCount(brokerOrders);
   const brokerTotal = brokerCash + stockValue;
+  const portfolioLabel = quotesState === 'loading' && heldShares > 0 && !quotes.length
+    ? 'מעדכן שווי…'
+    : `$${money(brokerTotal)}`;
   const bought = orderSum(brokerOrders, 'buy', 'approved');
   const sold = orderSum(brokerOrders, 'sell', 'approved');
   const returnValue = stockValue + sold - bought;
@@ -1329,6 +1342,13 @@ export default function UnicornStudentHome() {
         .us-inv-excerpt { font-size: 0.92rem; line-height: 1.4; color: var(--us-inv-white); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .us-inv-empty { margin: 0; font-size: 0.9rem; color: var(--us-inv-paragraph); }
         .us-home-line { margin: 0 0 8px; color: #dbe7f5; line-height: 1.5; }
+        .us-assets { margin-top: 22px; }
+        .us-assets .us-invest-title { margin-bottom: 12px; }
+        .us-asset { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #070e1c; border: 1px solid #1a2a4a; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+        .us-asset-name { font-weight: 700; }
+        .us-asset-sub { color: #8aa0bc; font-size: 12px; margin-top: 2px; }
+        .us-asset-sum { flex-shrink: 0; font-weight: 800; color: #e8f0fa; }
+        .us-asset.total { border-color: rgba(125, 150, 255, 0.38); background: linear-gradient(180deg, #10244d 0%, #070e1c 100%); }
         .us-swatch-dot { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); }
         .us-modal-bg { position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,0.72); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
         .us-modal-bg.center { align-items: center; }
@@ -1471,6 +1491,35 @@ export default function UnicornStudentHome() {
               ) : (
                 <p className="us-empty">החשבון עדיין לא משויך לחברה. מבקשים מהמדריך לשייך אותו במסך יוניקורן.</p>
               )}
+              {company ? (
+                <section className="us-assets" aria-label="רשימת נכסים">
+                  <h2 className="us-invest-title">רשימת נכסים</h2>
+                  {approvedAssets.map((row) => (
+                    <div className="us-asset" key={row.id}>
+                      <div>
+                        <div className="us-asset-name">{row.title}</div>
+                        {row.details ? <div className="us-asset-sub">{row.details}</div> : <div className="us-asset-sub">עלות הקנייה</div>}
+                      </div>
+                      <div className="us-asset-sum" dir="ltr">${money(row.amount)}</div>
+                    </div>
+                  ))}
+                  {!approvedAssets.length ? <p className="us-empty">עדיין אין רכישות שאושרו.</p> : null}
+                  <div className="us-asset total">
+                    <div>
+                      <div className="us-asset-name">תיק השקעות</div>
+                      <div className="us-asset-sub">{heldShares > 0 ? `מזומן ומניות · ${heldShares} מניות` : 'מזומן ומניות'}</div>
+                    </div>
+                    <div className="us-asset-sum" dir="ltr">{portfolioLabel}</div>
+                  </div>
+                  <div className="us-asset total">
+                    <div>
+                      <div className="us-asset-name">יתרת כספים מזומנים</div>
+                      <div className="us-asset-sub">בקופה</div>
+                    </div>
+                    <div className="us-asset-sum" dir="ltr">${money(cashBalance)}</div>
+                  </div>
+                </section>
+              ) : null}
               {company ? (
                 <>
                   <div className="us-glow-list">
