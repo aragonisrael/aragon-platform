@@ -88,7 +88,29 @@ function glowTexture() {
   return texture;
 }
 
-function createScene(mount) {
+function unicornMark(src, done) {
+  const image = new Image();
+  image.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    const data = pixels.data;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] < 18 && data[i + 1] < 18 && data[i + 2] < 18) data[i + 3] = 0;
+    }
+    context.putImageData(pixels, 0, 0);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    done(texture);
+  };
+  image.src = src;
+}
+
+function createScene(mount, emblemSrc) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping;
@@ -143,12 +165,30 @@ function createScene(mount) {
     const groove = new THREE.Mesh(grooveGeo, rimMat);
     groove.position.z = side * 0.05;
     spin.add(groove);
-    if (!emblemGeo) return;
+    if (emblemSrc || !emblemGeo) return;
     const emblem = new THREE.Mesh(emblemGeo, emblemMat);
     emblem.position.z = side * 0.1;
     if (side < 0) emblem.rotation.y = Math.PI;
     spin.add(emblem);
   });
+  let cancelled = false;
+  if (emblemSrc) {
+    unicornMark(emblemSrc, (texture) => {
+      if (cancelled) {
+        texture.dispose();
+        return;
+      }
+      keep(texture);
+      const markMat = keep(new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false }));
+      const markGeo = keep(new THREE.PlaneGeometry(1.22, 1.22));
+      [1, -1].forEach((side) => {
+        const mark = new THREE.Mesh(markGeo, markMat);
+        mark.position.z = side * 0.09;
+        if (side < 0) mark.rotation.y = Math.PI;
+        spin.add(mark);
+      });
+    });
+  }
   group.scale.setScalar(1.22);
   scene.add(group);
 
@@ -238,6 +278,7 @@ function createScene(mount) {
   start();
 
   return () => {
+    cancelled = true;
     stop();
     ro.disconnect();
     io.disconnect();
@@ -250,14 +291,14 @@ function createScene(mount) {
   };
 }
 
-export default function AragonCoin() {
+export default function AragonCoin({ emblemSrc } = {}) {
   const mount = useRef(null);
 
   useEffect(() => {
     const el = mount.current;
     if (!el) return undefined;
-    return createScene(el);
-  }, []);
+    return createScene(el, emblemSrc);
+  }, [emblemSrc]);
 
   return <div ref={mount} className="aragon-coin-mount" aria-hidden="true" />;
 }

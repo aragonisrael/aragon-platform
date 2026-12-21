@@ -60,10 +60,35 @@ function pushSpark(existing, changePercent) {
 
 const ICON_PRESETS = ['🦄', '🚀', '💡', '⚡', '🧠', '🎯', '🔥', '💎', '🌟', '🛡️', '🎮', '📱'];
 
+function readLogoFile(file) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    image.onload = () => {
+      const max = 512;
+      const scale = Math.min(1, max / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const context = canvas.getContext('2d');
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(objectUrl);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('לא הצלחנו לקרוא את קובץ הלוגו'));
+    };
+    image.src = objectUrl;
+  });
+}
+
 function draftFrom(row) {
   return {
     name: row.name || '',
     icon: row.icon || '🦄',
+    logo_url: row.logo_url || '',
     valuation: String(row.valuation ?? ''),
     change_percent: String(row.change_percent ?? ''),
     raised_amount: String(row.raised_amount ?? ''),
@@ -79,6 +104,7 @@ export default function UnicornCompanies() {
   const [savingId, setSavingId] = useState(null);
   const [toast, setToast] = useState(null);
   const [membersByCompany, setMembersByCompany] = useState({});
+  const [updatesByCompany, setUpdatesByCompany] = useState({});
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: '', ticker: '', icon: '🦄', school: '', age_group: 'ה-ו', members: [emptyMember()] });
@@ -133,10 +159,22 @@ export default function UnicornCompanies() {
       grouped[row.company_id] = [...(grouped[row.company_id] || []), entry];
     });
 
+    const { data: noteRows } = await supabase
+      .from('unicorn_investor_updates')
+      .select('id, company_id, user_id, team_role, body, created_at')
+      .order('created_at', { ascending: false })
+      .limit(300);
+    const notes = {};
+    (noteRows || []).forEach((note) => {
+      const bucket = notes[note.company_id] || [];
+      if (bucket.length < 6) notes[note.company_id] = [...bucket, { ...note, full_name: usersById[note.user_id]?.full_name || '' }];
+    });
+
     setOffline(false);
     setRows(data);
     setDrafts(Object.fromEntries(data.map((row) => [row.id, draftFrom(row)])));
     setMembersByCompany(grouped);
+    setUpdatesByCompany(notes);
     setLoading(false);
   }, []);
 
@@ -177,13 +215,15 @@ export default function UnicornCompanies() {
         raised_amount: Number.isFinite(raised) ? raised : 0,
         award_title: draft.award_title.trim() || null,
         sparkline: pushSpark(row.sparkline, changePercent),
+        logo_url: String(draft.logo_url || '').trim() || null,
         updated_at: new Date().toISOString(),
       })
       .eq('id', row.id);
 
     setSavingId(null);
     if (error) {
-      showToast('שמירה נכשלה: ' + error.message, true);
+      const missingLogo = /logo_url/i.test(error.message || '');
+      showToast(missingLogo ? 'כדי לשמור לוגו, מריצים פעם אחת את supabase/unicorn_company_logo.sql' : 'שמירה נכשלה: ' + error.message, true);
       return;
     }
     showToast(`${name} עודכן. הריבוע באתר יזוז לפי השווי החדש.`);
@@ -433,6 +473,9 @@ export default function UnicornCompanies() {
         .um-icon-presets { display:flex; flex-wrap:wrap; gap:4px; max-width:150px; }
         .um-icon-chip { width:28px; height:28px; border-radius:8px; border:1px solid #1a2a4a; background:#060b18; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; padding:0; }
         .um-icon-chip:hover, .um-icon-chip.on { border-color:#00c8ff88; background:#0a2040; }
+        .um-logo-preview { width:64px; height:64px; object-fit:contain; background:#fff; border-radius:12px; border:1px solid #1a2a4a; }
+        .um-logo-actions { display:flex; gap:6px; flex-wrap:wrap; }
+        .um-logo-file { display:none; }
       `}</style>
 
       <div className="um-toolbar">
@@ -461,9 +504,9 @@ export default function UnicornCompanies() {
                 <th>#</th>
                 <th>חברה</th>
                 <th>סמל</th>
-                <th>שווי ₪</th>
+                <th>שווי $</th>
                 <th>שינוי %</th>
-                <th>גויס ₪</th>
+                <th>גויס $</th>
                 <th>תואר</th>
                 <th>עודכן</th>
                 <th></th>
@@ -507,10 +550,51 @@ export default function UnicornCompanies() {
                           הוסף תלמיד
                         </button>
                       ) : null}
+                      {(row.pitch || row.blurb || (updatesByCompany[row.id] || []).length) ? (
+                        <div className="um-team">
+                          {row.blurb ? <div>{row.blurb}</div> : null}
+                          {row.pitch ? <div>{row.pitch}</div> : null}
+                          {(updatesByCompany[row.id] || []).map((note) => (
+                            <div className="um-person" key={note.id}>
+                              <span>{roleLabel(note.team_role)}{note.full_name ? ` · ${note.full_name}` : ''}: {note.body}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
                     </td>
                     <td>
                       <div className="um-icon-cell">
-                        <div className="um-icon-preview">{draft.icon || '🦄'}</div>
+                        {draft.logo_url ? (
+                          <img className="um-logo-preview" src={draft.logo_url} alt="" />
+                        ) : (
+                          <div className="um-icon-preview">{draft.icon || '🦄'}</div>
+                        )}
+                        <div className="um-logo-actions">
+                          <label className="um-link">
+                            העלאת לוגו
+                            <input
+                              className="um-logo-file"
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                              disabled={offline}
+                              onChange={async (event) => {
+                                const file = event.target.files?.[0];
+                                event.target.value = '';
+                                if (!file) return;
+                                try {
+                                  updateDraft(row.id, 'logo_url', await readLogoFile(file));
+                                } catch (err) {
+                                  showToast(err.message || 'העלאת הלוגו נכשלה', true);
+                                }
+                              }}
+                            />
+                          </label>
+                          {draft.logo_url ? (
+                            <button type="button" className="um-link danger" onClick={() => updateDraft(row.id, 'logo_url', '')}>
+                              הסר לוגו
+                            </button>
+                          ) : null}
+                        </div>
                         <input
                           className="um-input narrow"
                           value={draft.icon}
@@ -537,7 +621,7 @@ export default function UnicornCompanies() {
                     </td>
                     <td>
                       <input className="um-input" value={draft.valuation} onChange={(e) => updateDraft(row.id, 'valuation', e.target.value)} disabled={offline} />
-                      <div style={{ color: '#4a6080', fontSize: 11, marginTop: 4 }}>₪{money(draft.valuation)}</div>
+                      <div style={{ color: '#4a6080', fontSize: 11, marginTop: 4 }}>${money(draft.valuation)}</div>
                     </td>
                     <td>
                       <input className="um-input narrow" value={draft.change_percent} onChange={(e) => updateDraft(row.id, 'change_percent', e.target.value)} disabled={offline} />
