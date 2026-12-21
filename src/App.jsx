@@ -16,6 +16,7 @@ import StudentProfile from './pages/student/StudentProfile';
 import StudentUpdates from './pages/student/StudentUpdates';
 import StudentHomeGame from './pages/student/StudentGame'; 
 import LightsGame from './pages/student/LightsGame'; // ודא שהנתיב לתיקייה מדויק
+import StudentVr from './pages/student/StudentVr';
 
 // עמודי עולם המדריך 👨‍🏫
 import InstructorShell from './pages/instructor/InstructorShell';
@@ -153,6 +154,7 @@ export default function App() {
           <Route path="/student/missions" element={<StudentMissions />} />
           <Route path="/student/profile" element={<StudentProfile />} />
           <Route path="/student/updates" element={<StudentUpdates />} />
+          <Route path="/student/vr" element={<StudentVr />} />
         </Route>
         <Route path="/student/game" element={<ProtectedRoute allowedRoles={['student', 'instructor', 'temp_instructor']}><StudentHomeGame /></ProtectedRoute>} />
         <Route path="/student/games/lights" element={<ProtectedRoute allowedRoles={['student', 'instructor', 'temp_instructor']}><LightsGame /></ProtectedRoute>} />

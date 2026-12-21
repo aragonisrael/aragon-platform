@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 export const GAME_PORTAL_STYLES = `
@@ -140,6 +140,7 @@ export const GAME_PORTAL_STYLES = `
     border-radius: 999px;
     margin-bottom: 6px;
     line-height: 1.2;
+    white-space: nowrap;
   }
   .game-portal-sub {
     font-size: 9px;
@@ -260,6 +261,54 @@ export const GAME_PORTAL_STYLES = `
     box-shadow: 0 0 18px rgba(251, 191, 36, 0.35), 0 6px 16px rgba(0, 0, 0, 0.35);
   }
 
+  .game-portal-vr {
+    border: 1px solid rgba(244, 114, 182, 0.5);
+    box-shadow:
+      0 0 0 1px rgba(192, 132, 252, 0.2),
+      0 12px 28px rgba(0, 0, 0, 0.35),
+      0 0 28px rgba(236, 72, 153, 0.18);
+  }
+  .game-portal-vr:hover {
+    box-shadow:
+      0 0 0 1px rgba(232, 121, 249, 0.32),
+      0 14px 34px rgba(0, 0, 0, 0.4),
+      0 0 36px rgba(244, 114, 182, 0.3);
+  }
+  .game-portal-vr .game-portal-bg {
+    background:
+      radial-gradient(120% 90% at 15% 20%, rgba(244, 114, 182, 0.3) 0%, transparent 55%),
+      linear-gradient(145deg, rgba(76, 12, 64, 0.96) 0%, rgba(68, 18, 92, 0.96) 52%, rgba(18, 6, 32, 0.98) 100%);
+  }
+  .game-portal-vr .game-portal-glow {
+    background: radial-gradient(circle at 20% 40%, rgba(232, 121, 249, 0.55), transparent 60%);
+  }
+  .game-portal-vr .game-portal-corner { border-color: rgba(244, 114, 182, 0.9); }
+  .game-portal-vr .game-portal-tag {
+    color: #fbcfe8;
+    background: rgba(236, 72, 153, 0.16);
+    border: 1px solid rgba(244, 114, 182, 0.45);
+    box-shadow: 0 0 12px rgba(236, 72, 153, 0.22);
+  }
+  .game-portal-vr .game-portal-sub {
+    color: #e9d5ff;
+    letter-spacing: 0;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .game-portal-vr .game-portal-cta {
+    background: linear-gradient(135deg, #f472b6 0%, #c026d3 52%, #7c3aed 100%);
+    box-shadow: 0 0 18px rgba(236, 72, 153, 0.45), 0 6px 16px rgba(0, 0, 0, 0.35);
+  }
+  .game-portal-vr .game-portal-art img {
+    transform: scale(1.18);
+  }
+  .game-portal-vr-fallback {
+    width: 78px;
+    height: 78px;
+    color: #f9a8d4;
+    filter: drop-shadow(0 0 12px rgba(236, 72, 153, 0.55));
+  }
+
   .game-portals.game-portals-compact {
     margin: 0 20px 18px;
     gap: 12px;
@@ -310,11 +359,36 @@ export const GAME_PORTAL_STYLES = `
   .game-portals-compact .game-portal-corner.br { bottom: 6px; right: 6px; }
 `;
 
-function PortalArt({ src, alt }) {
+function PortalArt({ src, alt, fallback = null }) {
+  const [failed, setFailed] = useState(false);
+
   return (
     <div className="game-portal-art" aria-hidden>
-      <img src={src} alt={alt} draggable={false} />
+      {failed && fallback ? fallback : (
+        <img
+          src={src}
+          alt={alt}
+          draggable={false}
+          onError={() => setFailed(true)}
+        />
+      )}
     </div>
+  );
+}
+
+function VrHeadsetFallback() {
+  return (
+    <svg className="game-portal-vr-fallback" viewBox="0 0 64 64" fill="none" aria-hidden>
+      <path
+        d="M10 26c0-5.5 4.5-10 10-10h24c5.5 0 10 4.5 10 10v12c0 5.5-4.5 10-10 10h-6.2c-2.2 0-4.2-1.2-5.3-3.1L32 42.2l-1.5 2.7A6 6 0 0 1 25.2 48H20c-5.5 0-10-4.5-10-10V26Z"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+      />
+      <circle cx="23" cy="32" r="5.2" stroke="currentColor" strokeWidth="3" />
+      <circle cx="41" cy="32" r="5.2" stroke="currentColor" strokeWidth="3" />
+      <path d="M32 16v-4" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -322,6 +396,8 @@ export default function GamePortals({
   playerXp = 0,
   cyberGamePath = '/student/game',
   lightsGamePath = '/student/games/lights',
+  vrPath = '/student/vr',
+  showVrPortal = false,
   compact = false,
 }) {
   const navigate = useNavigate();
@@ -390,6 +466,44 @@ export default function GamePortals({
             <i className="ti ti-player-play-filled" />
           </button>
         </div>
+
+        {showVrPortal && (
+          <div
+            className="game-portal game-portal-vr"
+            onClick={() => navigate(vrPath)}
+          >
+            <div className="game-portal-shell">
+              <div className="game-portal-bg" />
+              <div className="game-portal-glow" />
+              <div className="game-portal-grid" />
+              <div className="game-portal-sheen" />
+              <div className="game-portal-scan" />
+              <div className="game-portal-corner tl" />
+              <div className="game-portal-corner br" />
+            </div>
+
+            <div className="game-portal-content">
+              <PortalArt
+                src="/vr-headset-ui.png"
+                alt=""
+                fallback={<VrHeadsetFallback />}
+              />
+              <div className="game-portal-info">
+                <div className="game-portal-tag">מציאות מדומה</div>
+                <div className="game-portal-sub">משקפת המציאות המדומה של אראגון</div>
+              </div>
+            </div>
+
+            <button
+              className="game-portal-cta"
+              type="button"
+              onClick={(e) => { e.stopPropagation(); navigate(vrPath); }}
+            >
+              <span>כנס למתחם</span>
+              <i className="ti ti-player-play-filled" />
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

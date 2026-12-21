@@ -395,7 +395,7 @@ export default function StudentHome() {
         </div>
 
         <div className="home-games">
-          <GamePortals playerXp={playerXp} />
+          <GamePortals playerXp={playerXp} showVrPortal />
         </div>
 
         {/* MINI STATS PILLS */}
