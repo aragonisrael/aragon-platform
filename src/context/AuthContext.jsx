@@ -55,18 +55,23 @@ export function AuthProvider({ children }) {
 
     (async () => {
       const rememberMe = hasRememberMeSession();
+      const sessionUser = sessionStorage.getItem('aragon_logged_user');
+      const sessionRole = sessionStorage.getItem('aragon_logged_role');
+      // רענון או קישור ישיר באותה לשונית משאירים את sessionStorage
+      const sameTabSession = Boolean(sessionUser && sessionRole);
 
-      // קודם: סשן Auth אמיתי (הנהלה/אדמין וכו')
-      // Supabase שומר JWT ב-localStorage תמיד — משחזרים כניסה רק אם סומן "תזכור אותי"
+      // קודם: סשן Auth אמיתי (הנהלה/אדמין/תלמיד וכו')
+      // Supabase שומר JWT ב-localStorage תמיד — בלי "תזכור אותי" מוחקים אותו רק בפתיחה חדשה
       const { data: sessionData } = await supabase.auth.getSession();
       const authUserId = sessionData?.session?.user?.id;
 
-      if (authUserId && !rememberMe) {
+      if (authUserId && !rememberMe && !sameTabSession) {
         await supabase.auth.signOut();
       } else if (authUserId) {
         const profile = await loadProfileFromAuthUser(authUserId);
-        if (!cancelled && profile) {
-          saveAuth(profile.username, profile.role, { persistent: true });
+        if (cancelled) return;
+        if (profile) {
+          saveAuth(profile.username, profile.role, { persistent: rememberMe });
           setUser(profile.username);
           setRole(profile.role);
           setLoading(false);
@@ -75,9 +80,7 @@ export function AuthProvider({ children }) {
         await supabase.auth.signOut();
       }
 
-      const sessionUser = sessionStorage.getItem('aragon_logged_user');
-      const sessionRole = sessionStorage.getItem('aragon_logged_role');
-      if (!cancelled && sessionUser && sessionRole && !isAuthBootstrapRole(sessionRole)) {
+      if (!cancelled && sessionUser && sessionRole && (!isAuthBootstrapRole(sessionRole) || sameTabSession)) {
         setUser(sessionUser);
         setRole(sessionRole);
         setLoading(false);
@@ -111,7 +114,7 @@ export function AuthProvider({ children }) {
           localStorage.removeItem('aragon_logged_role');
           const savedUser = sessionStorage.getItem('aragon_logged_user');
           const savedRole = sessionStorage.getItem('aragon_logged_role');
-          if (savedUser && savedRole && !isAuthBootstrapRole(savedRole)) {
+          if (savedUser && savedRole) {
             setUser(savedUser);
             setRole(savedRole);
           }

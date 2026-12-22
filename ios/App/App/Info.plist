@@ -24,6 +24,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMotionUsageDescription</key>
+	<string>האפליקציה משתמשת בחיישן התנועה כדי שהמבט בסיורי 360 יזוז עם הראש במשקפת.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

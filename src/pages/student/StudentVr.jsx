@@ -1,10 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import aragonLogo from '../../assets/aragonlogo.png'
 import { supabase } from '../../supabaseClient'
 import { getLoggedUser } from '../../utils/authStorage'
 import { AuroraCard } from '../../components/ui/aurora-card'
 import { MorphingText } from '../../components/ui/liquid-text'
 import { StudentTopFade } from '../../components/student/StudentTopFade'
+const Vr360Player = lazy(() => import('../../components/student/Vr360Player'))
+import { VR360_TOURS, vr360ThumbUrl } from '../../data/vr360Tours'
+import {
+  hasSeenVr360Safety,
+  markVr360SafetySeen,
+  requestVr360MotionPermission,
+} from '../../utils/vr360Orientation'
 
 const VR_TITLE_TEXTS = [
   'הדור הבא של המציאות',
@@ -94,6 +101,12 @@ export default function StudentVr() {
   const [isPlaying, setIsPlaying] = useState(false)
   const [activeWorld, setActiveWorld] = useState(null)
   const [showVrHint, setShowVrHint] = useState(false)
+  const [popupTour, setPopupTour] = useState(null)
+  const [pendingTour, setPendingTour] = useState(null)
+  const [activeTour, setActiveTour] = useState(null)
+  const [gyroGranted, setGyroGranted] = useState(true)
+  const [showSafety, setShowSafety] = useState(false)
+  const [enteringTour, setEnteringTour] = useState(false)
 
   const loggedUser = getLoggedUser() || ''
 
@@ -160,6 +173,50 @@ export default function StudentVr() {
     setActiveWorld(null)
   }
 
+  const openTourPopup = (tour) => {
+    setPopupTour(tour)
+  }
+
+  const closeTourPopup = () => {
+    if (enteringTour) return
+    setPopupTour(null)
+  }
+
+  const startTourPlayback = (tour) => {
+    pauseHqRadio()
+    setShowSafety(false)
+    setPendingTour(null)
+    setActiveTour(tour)
+  }
+
+  const enterHeadset = async () => {
+    if (!popupTour || enteringTour) return
+    setEnteringTour(true)
+    const permission = await requestVr360MotionPermission()
+    setGyroGranted(permission.granted)
+    const tour = popupTour
+    setPopupTour(null)
+    setEnteringTour(false)
+
+    if (!hasSeenVr360Safety()) {
+      setPendingTour(tour)
+      setShowSafety(true)
+      return
+    }
+
+    startTourPlayback(tour)
+  }
+
+  const confirmSafety = () => {
+    markVr360SafetySeen()
+    if (pendingTour) startTourPlayback(pendingTour)
+    else setShowSafety(false)
+  }
+
+  const closeTourPlayer = () => {
+    setActiveTour(null)
+  }
+
   return (
     <div className="vr-main-container">
       <style>{`
@@ -193,8 +250,8 @@ export default function StudentVr() {
           overflow-y: auto;
           overflow-x: hidden;
           -webkit-overflow-scrolling: touch;
-          padding-top: calc(72px + max(env(safe-area-inset-top, 0px), 10px));
-          padding-bottom: 120px;
+          padding-top: calc(64px + max(env(safe-area-inset-top, 0px), 8px));
+          padding-bottom: calc(188px + env(safe-area-inset-bottom, 0px));
           position: relative;
           z-index: 5;
           scrollbar-width: none;
@@ -254,7 +311,7 @@ export default function StudentVr() {
         .vr-body {
           position: relative;
           z-index: 10;
-          padding: 42px 14px 12px;
+          padding: 10px 14px 12px;
           display: flex;
           flex-direction: column;
           gap: 16px;
@@ -272,15 +329,15 @@ export default function StudentVr() {
           border: 0;
         }
         .vr-title-wrap {
-          margin-top: 58px;
-          margin-bottom: 40px;
-          min-height: 92px;
+          margin-top: 6px;
+          margin-bottom: 12px;
+          min-height: 72px;
           display: flex;
           align-items: center;
           justify-content: center;
         }
         .vr-morph-title {
-          height: 92px;
+          height: 72px;
           direction: rtl;
           font-family: 'Exo 2', sans-serif;
           font-size: 29px;
@@ -292,7 +349,7 @@ export default function StudentVr() {
           display: flex;
           align-items: center;
           justify-content: center;
-          min-height: 92px;
+          min-height: 72px;
           padding: 0 6px;
         }
 
@@ -330,7 +387,7 @@ export default function StudentVr() {
           position: relative;
           z-index: 0;
           width: 100%;
-          aspect-ratio: 1.05;
+          aspect-ratio: 1.38;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -371,17 +428,172 @@ export default function StudentVr() {
         }
         .enter-btn {
           width: 100%;
-          height: 42px;
+          min-height: 46px;
+          height: 46px;
           padding: 0 12px;
           border-radius: 12px;
           border: 1px solid rgba(251, 113, 133, 0.45);
           background: linear-gradient(135deg, #a855f7 0%, #ec4899 55%, #f97316 100%);
           color: #fff;
           font-family: 'Exo 2', sans-serif;
-          font-size: 14px;
+          font-size: 15px;
           font-weight: 800;
           cursor: pointer;
           box-shadow: 0 8px 16px rgba(236, 72, 153, 0.28);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .item-tag {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 24px;
+          padding: 3px 8px;
+          border-radius: 999px;
+          background: rgba(15, 8, 32, 0.72);
+          border: 1px solid rgba(244, 114, 182, 0.35);
+          color: #fce7f3;
+          font-size: 11px;
+          font-weight: 800;
+          line-height: 1.2;
+          text-align: center;
+        }
+        .item-tag-360 {
+          border-color: rgba(56, 189, 248, 0.45);
+          color: #e0f2fe;
+        }
+        .vr-section-title {
+          margin: 10px 0 0;
+          direction: rtl;
+          text-align: center;
+          font-family: 'Exo 2', sans-serif;
+          font-size: 22px;
+          font-weight: 800;
+          color: #fce7f3;
+        }
+        .item-card-btn {
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          color: inherit;
+          cursor: pointer;
+          text-align: inherit;
+        }
+        .vr-credits {
+          direction: rtl;
+          color: rgba(245, 240, 255, 0.72);
+          font-family: 'Exo 2', sans-serif;
+          font-size: 11px;
+          line-height: 1.55;
+          padding: 4px 4px 8px;
+        }
+        .vr-credits a { color: #f9a8d4; }
+        .vr-popup-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 450;
+          background: rgba(5, 1, 15, 0.72);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 18px;
+        }
+        .vr-popup {
+          width: min(360px, 100%);
+          max-height: min(86dvh, 640px);
+          overflow: auto;
+          direction: rtl;
+          background: #12061f;
+          border: 1px solid rgba(244, 114, 182, 0.4);
+          border-radius: 22px;
+          padding: 18px 16px 16px;
+          color: #f5f0ff;
+          font-family: 'Exo 2', sans-serif;
+          box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+        }
+        .vr-popup h2 {
+          margin: 0 0 10px;
+          font-size: 22px;
+          line-height: 1.3;
+          text-align: center;
+        }
+        .vr-popup p {
+          margin: 0 0 14px;
+          font-size: 16px;
+          line-height: 1.55;
+        }
+        .vr-popup-enter {
+          width: 100%;
+          min-height: 56px;
+          border: 0;
+          border-radius: 16px;
+          background: linear-gradient(135deg, #a855f7 0%, #ec4899 55%, #f97316 100%);
+          color: #fff;
+          font-family: 'Exo 2', sans-serif;
+          font-size: 20px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .vr-popup-close {
+          width: 100%;
+          min-height: 48px;
+          margin-top: 10px;
+          border-radius: 14px;
+          border: 1px solid rgba(255,255,255,0.22);
+          background: rgba(255,255,255,0.06);
+          color: #fff;
+          font-family: 'Exo 2', sans-serif;
+          font-size: 16px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .vr-popup-credit {
+          margin-top: 12px;
+          font-size: 11px;
+          line-height: 1.5;
+          color: rgba(245, 240, 255, 0.7);
+        }
+        .vr-popup-credit a { color: #f9a8d4; }
+        .vr-safety {
+          position: fixed;
+          inset: 0;
+          z-index: 480;
+          background: rgba(5, 1, 15, 0.92);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 18px;
+        }
+        .vr-safety-card {
+          width: min(360px, 100%);
+          direction: rtl;
+          background: #12061f;
+          border: 1px solid rgba(244, 114, 182, 0.4);
+          border-radius: 22px;
+          padding: 20px 16px 16px;
+          color: #f5f0ff;
+          font-family: 'Exo 2', sans-serif;
+        }
+        .vr-safety-card h2 {
+          margin: 0 0 12px;
+          text-align: center;
+          font-size: 22px;
+        }
+        .vr-safety-card ul {
+          margin: 0 0 14px;
+          padding: 0 18px 0 0;
+          font-size: 16px;
+          line-height: 1.7;
+        }
+        .vr-safety-rotate {
+          margin: 0 0 14px;
+          font-size: 17px;
+          font-weight: 800;
+          text-align: center;
         }
 
         .vr-player {
@@ -470,6 +682,7 @@ export default function StudentVr() {
                   </div>
                   <div className="item-info">
                     <div className="item-name">{world.title}</div>
+                    <div className="item-tag">תמונה קבועה</div>
                     <button
                       className="enter-btn"
                       type="button"
@@ -480,6 +693,44 @@ export default function StudentVr() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            <h2 className="vr-section-title">סיורי 360° לימודיים</h2>
+            <div className="vr-grid">
+              {VR360_TOURS.map((tour) => (
+                <div key={tour.id} className="item-card">
+                  <button
+                    type="button"
+                    className="item-card-btn"
+                    onClick={() => openTourPopup(tour)}
+                  >
+                    <div className="item-img">
+                      <img src={vr360ThumbUrl(tour.guid)} alt={tour.title} />
+                    </div>
+                    <div className="item-info">
+                      <div className="item-name">{tour.title}</div>
+                      <div className="item-tag item-tag-360">360° ↻ זזים עם הראש</div>
+                      <span className="enter-btn">לפרטים</span>
+                    </div>
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="vr-credits">
+              קרדיטים: סרטוני החלל והקרחונים — NASA Goddard / NASA SVS / NASA-ESA-STScI.
+              אין בכך אישור של NASA למוצר זה.
+              הכוכבים זזים — ESA/Gaia תחת{' '}
+              <a href="https://creativecommons.org/licenses/by-sa/3.0/igo/" target="_blank" rel="noreferrer">CC BY-SA 3.0 IGO</a>.
+              ליקוי חמה — Alejandro Sanchez,{' '}
+              <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY</a>.
+              תא צמח — Plant Energy Biology,{' '}
+              <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>.
+              שאר הסרטונים מ־Wikimedia Commons תחת{' '}
+              <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY</a>
+              {' / '}
+              <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA</a>
+              {' '}כמצוין במקור.
             </div>
           </div>
         </div>
@@ -505,6 +756,99 @@ export default function StudentVr() {
             <div className="vr-player-hint">סובבו לרוחב והכניסו את הטלפון למשקפת</div>
           )}
         </div>
+      )}
+
+      {popupTour && (
+        <div className="vr-popup-backdrop" onClick={closeTourPopup}>
+          <div
+            className="vr-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vr-tour-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="vr-tour-title">{popupTour.title}</h2>
+            <p>{popupTour.blurb}</p>
+            <button
+              type="button"
+              className="vr-popup-enter"
+              onClick={enterHeadset}
+              disabled={enteringTour}
+            >
+              כניסה למשקפת
+            </button>
+            <button type="button" className="vr-popup-close" onClick={closeTourPopup}>
+              סגירה
+            </button>
+            <div className="vr-popup-credit">
+              {popupTour.credit.text}
+              {popupTour.credit.license && (
+                <>
+                  {' · '}
+                  <a href={popupTour.credit.license.href} target="_blank" rel="noreferrer">
+                    {popupTour.credit.license.label}
+                  </a>
+                </>
+              )}
+              {popupTour.credit.sourceHref && (
+                <>
+                  {' · '}
+                  <a href={popupTour.credit.sourceHref} target="_blank" rel="noreferrer">
+                    מקור
+                  </a>
+                </>
+              )}
+              {popupTour.credit.note ? ` · ${popupTour.credit.note}` : ''}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showSafety && (
+        <div className="vr-safety">
+          <div className="vr-safety-card" role="dialog" aria-modal="true" aria-labelledby="vr-safety-title">
+            <h2 id="vr-safety-title">לפני שנכנסים למשקפת</h2>
+            <ul>
+              <li>שבו על כיסא.</li>
+              <li>מבוגר נמצא לידכם.</li>
+              <li>צופים 5–10 דקות.</li>
+              <li>אם מסוחררים — עוצרים מיד.</li>
+            </ul>
+            <p className="vr-safety-rotate">סובבו את הטלפון לרוחב והכניסו אותו למשקפת</p>
+            <button type="button" className="vr-popup-enter" onClick={confirmSafety}>
+              הבנתי, ממשיכים
+            </button>
+          </div>
+        </div>
+      )}
+
+      {activeTour && (
+        <Suspense
+          fallback={(
+            <div
+              className="vr-player"
+              role="status"
+              aria-live="polite"
+              style={{
+                flexDirection: 'column',
+                gap: 12,
+                color: '#fce7f3',
+                fontFamily: "'Exo 2', sans-serif",
+                fontWeight: 800,
+                fontSize: 20,
+                background: '#12061f',
+              }}
+            >
+              טוען…
+            </div>
+          )}
+        >
+          <Vr360Player
+            tour={activeTour}
+            gyroGranted={gyroGranted}
+            onExit={closeTourPlayer}
+          />
+        </Suspense>
       )}
     </div>
   )
