@@ -2,7 +2,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '../supabaseClient';
 
-const FALLBACK_VERSION = '1.9.2';
+const FALLBACK_VERSION = '1.9.3';
 const ANDROID_FALLBACK_STORE =
   'https://play.google.com/store/apps/details?id=co.il.aragon.app';
 const IOS_FALLBACK_STORE = 'https://apps.apple.com/app/id6777690386';

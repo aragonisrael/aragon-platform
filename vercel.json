@@ -2,5 +2,14 @@
     "rewrites": [
       { "source": "/market-quotes/:path*", "destination": "https://query1.finance.yahoo.com/:path*" },
       { "source": "/(.*)", "destination": "/index.html" }
+    ],
+    "headers": [
+      {
+        "source": "/vr-youtube.html",
+        "headers": [
+          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" }
+        ]
+      }
     ]
   }

@@ -3,7 +3,11 @@ import * as THREE from 'three'
 import { vr360PlaylistUrl } from '../../data/vr360Tours'
 import {
   getScreenOrientationAngle,
+  horizonRecenterQuaternion,
+  lockVrLandscape,
   setQuaternionFromDeviceOrientation,
+  startScreenOrientationTracking,
+  unlockVrOrientation,
 } from '../../utils/vr360Orientation'
 
 const EYE_FOV = 90
@@ -190,6 +194,7 @@ async function attachHlsSource(video, url, onFatal) {
 }
 
 async function enterVrFullscreen(node) {
+  await lockVrLandscape()
   if (!node) return
   try {
     if (node.requestFullscreen) await node.requestFullscreen()
@@ -197,20 +202,11 @@ async function enterVrFullscreen(node) {
   } catch {
     // Overlay already covers the screen when native fullscreen is blocked.
   }
-
-  try {
-    await screen.orientation?.lock?.('landscape')
-  } catch {
-    // Orientation lock is unavailable on some browsers.
-  }
+  await lockVrLandscape()
 }
 
 function exitVrFullscreen() {
-  try {
-    screen.orientation?.unlock?.()
-  } catch {
-    // Ignore unlock failures.
-  }
+  unlockVrOrientation()
 
   const active = document.fullscreenElement || document.webkitFullscreenElement
   if (!active) return
@@ -278,22 +274,57 @@ export default function Vr360Player({ tour, gyroGranted, onExit }) {
     let moved = 0
     let dragYaw = 0
     let dragPitch = 0
+    let lastOrientAngle = getScreenOrientationAngle()
+    let resizeTimers = []
+    let stopOrientationTracking = () => {}
 
     const fail = () => {
       if (!disposed) setStatus('error')
     }
 
+    const viewportSize = () => {
+      const width = Math.max(
+        1,
+        root.clientWidth || window.visualViewport?.width || window.innerWidth,
+      )
+      const height = Math.max(
+        1,
+        root.clientHeight || window.visualViewport?.height || window.innerHeight,
+      )
+      return { width, height }
+    }
+
     const resize = () => {
       if (!renderer) return
-      const width = root.clientWidth || window.innerWidth
-      const height = root.clientHeight || window.innerHeight
+      const { width, height } = viewportSize()
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
       renderer.setSize(width, height, false)
+      canvas.style.width = '100%'
+      canvas.style.height = '100%'
       const gap = Math.max(18, Math.round(width * STEREO_GAP_RATIO))
       const eyeWidth = Math.max(1, (width - gap) / 2)
-      leftCamera.aspect = eyeWidth / height
-      rightCamera.aspect = eyeWidth / height
+      leftCamera.aspect = eyeWidth / Math.max(1, height)
+      rightCamera.aspect = eyeWidth / Math.max(1, height)
       leftCamera.updateProjectionMatrix()
       rightCamera.updateProjectionMatrix()
+    }
+
+    const scheduleResize = () => {
+      resize()
+      resizeTimers.forEach((timer) => window.clearTimeout(timer))
+      resizeTimers = [50, 150, 350, 700].map((delay) => window.setTimeout(resize, delay))
+    }
+
+    const onViewportChange = () => {
+      const nextAngle = getScreenOrientationAngle()
+      if (nextAngle !== lastOrientAngle) {
+        lastOrientAngle = nextAngle
+        hasGyroSample = false
+        recenterQuat.identity()
+        dragYaw = 0
+        dragPitch = 0
+      }
+      scheduleResize()
     }
 
     const applyLook = () => {
@@ -316,8 +347,7 @@ export default function Vr360Player({ tour, gyroGranted, onExit }) {
 
     const renderFrame = () => {
       if (!renderer) return
-      const width = root.clientWidth || window.innerWidth
-      const height = root.clientHeight || window.innerHeight
+      const { width, height } = viewportSize()
       const gap = Math.max(18, Math.round(width * STEREO_GAP_RATIO))
       const eyeWidth = Math.max(1, (width - gap) / 2)
 
@@ -361,7 +391,7 @@ export default function Vr360Player({ tour, gyroGranted, onExit }) {
 
     const recenter = () => {
       if (gyroActive && hasGyroSample) {
-        recenterQuat.copy(smoothQuat).invert()
+        horizonRecenterQuaternion(recenterQuat, smoothQuat)
       } else {
         recenterQuat.identity()
       }
@@ -436,6 +466,8 @@ export default function Vr360Player({ tour, gyroGranted, onExit }) {
       })
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
       renderer.outputColorSpace = THREE.SRGBColorSpace
+      leftCamera.up.set(0, 1, 0)
+      rightCamera.up.set(0, 1, 0)
 
       geometry = new THREE.SphereGeometry(500, 48, 32)
       geometry.scale(-1, 1, 1)
@@ -461,8 +493,14 @@ export default function Vr360Player({ tour, gyroGranted, onExit }) {
       material = new THREE.MeshBasicMaterial({ map: texture })
       scene.add(new THREE.Mesh(geometry, material))
 
+      stopOrientationTracking = startScreenOrientationTracking()
+      await enterVrFullscreen(root)
+      if (disposed) {
+        stopOrientationTracking()
+        return
+      }
       resize()
-      enterVrFullscreen(root)
+      scheduleResize()
       requestWakeLock()
 
       const url = vr360PlaylistUrl(tour.guid)
@@ -504,17 +542,28 @@ export default function Vr360Player({ tour, gyroGranted, onExit }) {
       }, 20000)
 
       window.addEventListener('deviceorientation', onOrientation)
-      window.addEventListener('resize', resize)
-      window.addEventListener('orientationchange', resize)
+      window.addEventListener('resize', onViewportChange)
+      window.addEventListener('orientationchange', onViewportChange)
+      window.visualViewport?.addEventListener('resize', onViewportChange)
+      document.addEventListener('fullscreenchange', onViewportChange)
+      document.addEventListener('webkitfullscreenchange', onViewportChange)
+      screen.orientation?.addEventListener?.('change', onViewportChange)
       document.addEventListener('visibilitychange', onVisibility)
       canvas.addEventListener('pointerdown', onPointerDown)
       canvas.addEventListener('pointermove', onPointerMove)
       canvas.addEventListener('pointerup', onPointerUp)
       canvas.addEventListener('pointercancel', onPointerUp)
 
+      const resizeObserver = typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => onViewportChange())
+        : null
+      resizeObserver?.observe(root)
+
       tick()
 
       return () => {
+        stopOrientationTracking()
+        resizeObserver?.disconnect()
         video.removeEventListener('loadeddata', onReady)
         video.removeEventListener('canplay', onReady)
         video.removeEventListener('error', fail)
@@ -534,9 +583,15 @@ export default function Vr360Player({ tour, gyroGranted, onExit }) {
       window.cancelAnimationFrame(frameId)
       window.clearTimeout(loadTimer)
       detachVideo()
+      stopOrientationTracking()
+      resizeTimers.forEach((timer) => window.clearTimeout(timer))
       window.removeEventListener('deviceorientation', onOrientation)
-      window.removeEventListener('resize', resize)
-      window.removeEventListener('orientationchange', resize)
+      window.removeEventListener('resize', onViewportChange)
+      window.removeEventListener('orientationchange', onViewportChange)
+      window.visualViewport?.removeEventListener('resize', onViewportChange)
+      document.removeEventListener('fullscreenchange', onViewportChange)
+      document.removeEventListener('webkitfullscreenchange', onViewportChange)
+      screen.orientation?.removeEventListener?.('change', onViewportChange)
       document.removeEventListener('visibilitychange', onVisibility)
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointermove', onPointerMove)
@@ -626,13 +681,13 @@ export default function Vr360Player({ tour, gyroGranted, onExit }) {
         }
         .vr360-exit {
           position: absolute;
-          top: max(14px, env(safe-area-inset-top));
+          top: max(14px, var(--vr-safe-top, env(safe-area-inset-top, 0px)));
           left: 50%;
           transform: translateX(-50%);
         }
         .vr360-recenter {
           position: absolute;
-          bottom: max(16px, env(safe-area-inset-bottom));
+          bottom: max(16px, var(--vr-safe-bottom, env(safe-area-inset-bottom, 0px)));
           left: 50%;
           transform: translateX(-50%);
         }

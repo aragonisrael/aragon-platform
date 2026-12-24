@@ -8,6 +8,7 @@ import App from './App.jsx'
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('native-app')
+  document.documentElement.classList.add(`native-${Capacitor.getPlatform()}`)
 }
 
 createRoot(document.getElementById('root')).render(

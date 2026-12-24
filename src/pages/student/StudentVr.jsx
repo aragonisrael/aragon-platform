@@ -9,9 +9,12 @@ const Vr360Player = lazy(() => import('../../components/student/Vr360Player'))
 import { VR360_TOURS, vr360ThumbUrl } from '../../data/vr360Tours'
 import {
   hasSeenVr360Safety,
+  lockVrLandscape,
   markVr360SafetySeen,
   requestVr360MotionPermission,
+  unlockVrOrientation,
 } from '../../utils/vr360Orientation'
+import { youtubePlayerSrc } from '../../utils/vrYoutubeEmbed'
 
 const VR_TITLE_TEXTS = [
   'הדור הבא של המציאות',
@@ -47,18 +50,6 @@ const VR_WORLDS = [
   },
 ]
 
-function youtubeEmbedSrc(youtubeId) {
-  const params = new URLSearchParams({
-    autoplay: '1',
-    rel: '0',
-    modestbranding: '1',
-    playsinline: '1',
-    fs: '1',
-    controls: '1',
-  })
-  return `https://www.youtube.com/embed/${youtubeId}?${params.toString()}`
-}
-
 function pauseHqRadio() {
   const globalAudio = document.getElementById('hq-cyber-radio')
   if (globalAudio && !globalAudio.paused) {
@@ -67,6 +58,7 @@ function pauseHqRadio() {
 }
 
 async function enterVrFullscreen(node) {
+  await lockVrLandscape()
   if (!node) return
   try {
     if (node.requestFullscreen) await node.requestFullscreen()
@@ -74,20 +66,11 @@ async function enterVrFullscreen(node) {
   } catch {
     // Overlay already covers the screen when native fullscreen is blocked.
   }
-
-  try {
-    await screen.orientation?.lock?.('landscape')
-  } catch {
-    // Orientation lock is unavailable on some browsers.
-  }
+  await lockVrLandscape()
 }
 
 function exitVrFullscreen() {
-  try {
-    screen.orientation?.unlock?.()
-  } catch {
-    // Ignore unlock failures.
-  }
+  unlockVrOrientation()
 
   const active = document.fullscreenElement || document.webkitFullscreenElement
   if (!active) return
@@ -194,6 +177,7 @@ export default function StudentVr() {
     setEnteringTour(true)
     const permission = await requestVr360MotionPermission()
     setGyroGranted(permission.granted)
+    await lockVrLandscape()
     const tour = popupTour
     setPopupTour(null)
     setEnteringTour(false)
@@ -207,13 +191,15 @@ export default function StudentVr() {
     startTourPlayback(tour)
   }
 
-  const confirmSafety = () => {
+  const confirmSafety = async () => {
     markVr360SafetySeen()
+    await lockVrLandscape()
     if (pendingTour) startTourPlayback(pendingTour)
     else setShowSafety(false)
   }
 
   const closeTourPlayer = () => {
+    unlockVrOrientation()
     setActiveTour(null)
   }
 
@@ -222,7 +208,18 @@ export default function StudentVr() {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap');
 
-        .vr-main-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #050a14; width: 100%; }
+        .vr-main-container {
+          --vr-safe-top: env(safe-area-inset-top, 0px);
+          --vr-safe-bottom: env(safe-area-inset-bottom, 0px);
+          --vr-safe-left: env(safe-area-inset-left, 0px);
+          --vr-safe-right: env(safe-area-inset-right, 0px);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          min-height: 100vh;
+          background: #050a14;
+          width: 100%;
+        }
 
         .app {
           width: 380px;
@@ -237,10 +234,11 @@ export default function StudentVr() {
           display: flex;
           flex-direction: column;
           border-radius: 24px;
-          min-height: 700px;
+          min-height: min(700px, 100dvh);
           height: 100vh;
           height: 100dvh;
           max-height: 100dvh;
+          padding-bottom: calc(96px + max(var(--vr-safe-bottom), 12px));
           box-shadow: 0 20px 50px rgba(0,0,0,0.8);
         }
 
@@ -250,8 +248,10 @@ export default function StudentVr() {
           overflow-y: auto;
           overflow-x: hidden;
           -webkit-overflow-scrolling: touch;
-          padding-top: calc(64px + max(env(safe-area-inset-top, 0px), 8px));
-          padding-bottom: calc(188px + env(safe-area-inset-bottom, 0px));
+          padding-top: calc(96px + max(var(--vr-safe-top), 8px));
+          padding-bottom: 20px;
+          padding-left: max(var(--vr-safe-left), 0px);
+          padding-right: max(var(--vr-safe-right), 0px);
           position: relative;
           z-index: 5;
           scrollbar-width: none;
@@ -269,7 +269,7 @@ export default function StudentVr() {
           z-index: 100;
           background: transparent;
           border-bottom: none;
-          padding: max(env(safe-area-inset-top, 0px), 10px) 16px 12px;
+          padding: max(var(--vr-safe-top), 10px) max(16px, var(--vr-safe-right)) 12px max(16px, var(--vr-safe-left));
           overflow: visible;
           box-shadow: none;
         }
@@ -500,7 +500,7 @@ export default function StudentVr() {
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 18px;
+          padding: max(18px, var(--vr-safe-top)) max(18px, var(--vr-safe-right)) max(18px, var(--vr-safe-bottom)) max(18px, var(--vr-safe-left));
         }
         .vr-popup {
           width: min(360px, 100%);
@@ -566,7 +566,7 @@ export default function StudentVr() {
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 18px;
+          padding: max(18px, var(--vr-safe-top)) max(18px, var(--vr-safe-right)) max(18px, var(--vr-safe-bottom)) max(18px, var(--vr-safe-left));
         }
         .vr-safety-card {
           width: min(360px, 100%);
@@ -613,8 +613,8 @@ export default function StudentVr() {
         }
         .vr-player-close {
           position: absolute;
-          top: max(12px, env(safe-area-inset-top));
-          left: max(12px, env(safe-area-inset-left));
+          top: max(12px, var(--vr-safe-top));
+          left: max(12px, var(--vr-safe-left));
           z-index: 2;
           border: 1px solid rgba(255,255,255,0.28);
           background: rgba(8, 4, 18, 0.72);
@@ -627,9 +627,54 @@ export default function StudentVr() {
           cursor: pointer;
           backdrop-filter: blur(8px);
         }
+        @media (orientation: landscape) and (max-height: 540px) {
+          .vr-scroll-wrap {
+            padding-top: calc(84px + max(var(--vr-safe-top), 6px));
+            padding-bottom: 16px;
+          }
+          .top-banner {
+            padding-top: max(var(--vr-safe-top), 8px);
+            padding-bottom: 8px;
+          }
+          .vr-title-wrap {
+            margin-top: 0;
+            margin-bottom: 8px;
+            min-height: 56px;
+          }
+          .vr-morph-title,
+          .vr-morph-title span {
+            height: 56px;
+            min-height: 56px;
+            font-size: 24px;
+          }
+          .vr-grid {
+            gap: 8px;
+          }
+          .item-img {
+            aspect-ratio: 1.7;
+          }
+          .item-info {
+            padding: 8px;
+            gap: 6px;
+          }
+          .item-name {
+            min-height: 28px;
+            font-size: 14px;
+          }
+          .enter-btn {
+            min-height: 40px;
+            height: 40px;
+            font-size: 14px;
+          }
+        }
+        @media (orientation: landscape) and (max-height: 540px) and (min-width: 700px) {
+          html.native-app .vr-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+          }
+        }
         .vr-player-hint {
           position: absolute;
-          bottom: max(16px, env(safe-area-inset-bottom));
+          bottom: max(16px, var(--vr-safe-bottom));
           left: 50%;
           transform: translateX(-50%);
           z-index: 2;
@@ -746,7 +791,7 @@ export default function StudentVr() {
             יציאה
           </button>
           <iframe
-            src={youtubeEmbedSrc(activeWorld.youtubeId)}
+            src={youtubePlayerSrc(activeWorld.youtubeId)}
             title={activeWorld.title}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share"
             allowFullScreen

@@ -46,13 +46,63 @@ html.native-app .navbar {
   padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
+html.native-app .student-bottom-nav {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
 html.native-app .student-bottom-nav > div {
   max-width: none !important;
   width: 100% !important;
+}
+
+html.native-ios .student-bottom-nav {
+  padding-bottom: max(18px, env(safe-area-inset-bottom, 0px), 20px) !important;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  html.native-ios .student-bottom-nav {
+    padding-left: max(12px, env(safe-area-inset-left, 0px), 54px) !important;
+    padding-right: max(12px, env(safe-area-inset-right, 0px), 54px) !important;
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px), 21px) !important;
+  }
 }
 
 html.native-app .mgmt-shell,
 html.native-app .mgmt-shell-inner {
   max-width: none !important;
   width: 100% !important;
+}
+
+html.native-ios .vr-main-container,
+html.native-ios .vr360-player {
+  --vr-safe-top: max(env(safe-area-inset-top, 0px), 54px);
+  --vr-safe-bottom: max(env(safe-area-inset-bottom, 0px), 20px);
+  --vr-safe-left: env(safe-area-inset-left, 0px);
+  --vr-safe-right: env(safe-area-inset-right, 0px);
+}
+
+html.native-android .vr-main-container,
+html.native-android .vr360-player {
+  --vr-safe-top: max(env(safe-area-inset-top, 0px), 28px);
+  --vr-safe-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
+  --vr-safe-left: env(safe-area-inset-left, 0px);
+  --vr-safe-right: env(safe-area-inset-right, 0px);
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  html.native-ios .vr-main-container,
+  html.native-ios .vr360-player {
+    --vr-safe-top: max(env(safe-area-inset-top, 0px), 12px);
+    --vr-safe-bottom: max(env(safe-area-inset-bottom, 0px), 21px);
+    --vr-safe-left: max(env(safe-area-inset-left, 0px), 54px);
+    --vr-safe-right: max(env(safe-area-inset-right, 0px), 54px);
+  }
+
+  html.native-android .vr-main-container,
+  html.native-android .vr360-player {
+    --vr-safe-top: max(env(safe-area-inset-top, 0px), 12px);
+    --vr-safe-left: max(env(safe-area-inset-left, 0px), 24px);
+    --vr-safe-right: max(env(safe-area-inset-right, 0px), 24px);
+  }
 }

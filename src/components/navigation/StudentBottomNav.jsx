@@ -39,7 +39,7 @@ export default function StudentBottomNav() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-0 left-1/2 z-[100] w-[390px] max-w-full -translate-x-1/2 px-3 pb-[max(18px,env(safe-area-inset-bottom))]"
+      className="student-bottom-nav pointer-events-none fixed bottom-0 left-1/2 z-[100] w-[390px] max-w-full -translate-x-1/2 px-3 pb-[max(18px,env(safe-area-inset-bottom))]"
       style={{ fontFamily: 'Heebo, sans-serif' }}
     >
       <div className="pointer-events-auto">
