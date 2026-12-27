@@ -1,7 +1,20 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import aragonLogo from '../../assets/aragonlogo.png'
 import { supabase } from '../../supabaseClient'
 import { getLoggedUser } from '../../utils/authStorage'
+import {
+  campusReturnUrl,
+  claimStudentWorld,
+  deleteStudentWorld,
+  filterWorldTitle,
+  isClaimCode,
+  listStudentWorlds,
+  normalizeClaimCode,
+  openStudentWorldPlay,
+  renameStudentWorld,
+  studentWorldViewUrl,
+} from '../../utils/studentWorlds'
 import { AuroraCard } from '../../components/ui/aurora-card'
 import { MorphingText } from '../../components/ui/liquid-text'
 import { StudentTopFade } from '../../components/student/StudentTopFade'
@@ -90,6 +103,23 @@ export default function StudentVr() {
   const [gyroGranted, setGyroGranted] = useState(true)
   const [showSafety, setShowSafety] = useState(false)
   const [enteringTour, setEnteringTour] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [myWorlds, setMyWorlds] = useState([])
+  const [worldsLoading, setWorldsLoading] = useState(true)
+  const [worldsError, setWorldsError] = useState('')
+  const [popupWorld, setPopupWorld] = useState(null)
+  const [pendingWorld, setPendingWorld] = useState(null)
+  const [enteringWorld, setEnteringWorld] = useState(false)
+  const [renameValue, setRenameValue] = useState('')
+  const [worldActionError, setWorldActionError] = useState('')
+  const [confirmDeleteWorld, setConfirmDeleteWorld] = useState(null)
+  const [showClaimPopup, setShowClaimPopup] = useState(false)
+  const [claimCodeInput, setClaimCodeInput] = useState('')
+  const [claimBusy, setClaimBusy] = useState(false)
+  const [claimError, setClaimError] = useState('')
+  const [limitWorlds, setLimitWorlds] = useState(null)
+  const [pendingClaimCode, setPendingClaimCode] = useState('')
+  const claimedFromUrl = useRef('')
 
   const loggedUser = getLoggedUser() || ''
 
@@ -191,9 +221,157 @@ export default function StudentVr() {
     startTourPlayback(tour)
   }
 
+  const refreshMyWorlds = async () => {
+    setWorldsLoading(true)
+    setWorldsError('')
+    const result = await listStudentWorlds()
+    if (!result?.ok) {
+      setMyWorlds([])
+      setWorldsError(result?.message || 'לא הצלחנו לטעון את העולמות.')
+      setWorldsLoading(false)
+      return []
+    }
+    const worlds = Array.isArray(result.worlds) ? result.worlds.slice(0, 3) : []
+    setMyWorlds(worlds)
+    setWorldsLoading(false)
+    return worlds
+  }
+
+  const applyClaimResult = async (result, code) => {
+    if (result?.ok) {
+      setShowClaimPopup(false)
+      setLimitWorlds(null)
+      setPendingClaimCode('')
+      setClaimError('')
+      setClaimCodeInput('')
+      await refreshMyWorlds()
+      return true
+    }
+
+    if (result?.error === 'limit') {
+      setPendingClaimCode(code)
+      setLimitWorlds(Array.isArray(result.worlds) ? result.worlds : myWorlds)
+      setShowClaimPopup(false)
+      setClaimError('')
+      return false
+    }
+
+    setClaimError(result?.message || 'הקוד שגוי או שפג תוקפו.')
+    return false
+  }
+
+  const submitClaimCode = async (rawCode) => {
+    const code = normalizeClaimCode(rawCode)
+    if (!isClaimCode(code) || claimBusy) {
+      setClaimError('הקוד צריך להיות בן 6 תווים.')
+      return
+    }
+    setClaimBusy(true)
+    setClaimError('')
+    const result = await claimStudentWorld(code)
+    setClaimBusy(false)
+    await applyClaimResult(result, code)
+  }
+
+  const openWorldView = async (world) => {
+    if (!world?.id) return
+    setWorldActionError('')
+    const result = await openStudentWorldPlay(world.id)
+    if (!result?.ok || !result.play || !result.workId) {
+      setWorldActionError(result?.message || 'לא הצלחנו לפתוח את העולם.')
+      setPopupWorld(world)
+      return
+    }
+    pauseHqRadio()
+    window.location.assign(studentWorldViewUrl({
+      workId: result.workId,
+      playToken: result.play,
+      returnUrl: campusReturnUrl(),
+    }))
+  }
+
+  const openMyWorldPopup = (world) => {
+    setPopupWorld(world)
+    setRenameValue(world.title || '')
+    setWorldActionError('')
+    setConfirmDeleteWorld(null)
+  }
+
+  const closeMyWorldPopup = () => {
+    if (enteringWorld) return
+    setPopupWorld(null)
+    setWorldActionError('')
+    setConfirmDeleteWorld(null)
+  }
+
+  const enterWorldHeadset = async () => {
+    if (!popupWorld || enteringWorld) return
+    setEnteringWorld(true)
+    const permission = await requestVr360MotionPermission()
+    setGyroGranted(permission.granted)
+    await lockVrLandscape()
+    const world = popupWorld
+    setPopupWorld(null)
+    setEnteringWorld(false)
+
+    if (!hasSeenVr360Safety()) {
+      setPendingWorld(world)
+      setShowSafety(true)
+      return
+    }
+
+    await openWorldView(world)
+  }
+
+  const saveWorldRename = async () => {
+    if (!popupWorld) return
+    const filtered = filterWorldTitle(renameValue)
+    if (!filtered.ok) {
+      setWorldActionError(filtered.message)
+      return
+    }
+    const result = await renameStudentWorld(popupWorld.id, filtered.title)
+    if (!result?.ok) {
+      setWorldActionError(result?.message || 'השם לא תקין.')
+      return
+    }
+    const nextWorld = result.world || { ...popupWorld, title: filtered.title }
+    setPopupWorld(nextWorld)
+    setRenameValue(nextWorld.title || filtered.title)
+    setWorldActionError('')
+    await refreshMyWorlds()
+  }
+
+  const deleteWorldNow = async (world, { retryClaim = false } = {}) => {
+    if (!world?.id) return
+    const result = await deleteStudentWorld(world.id)
+    if (!result?.ok) {
+      const message = result?.message || 'לא הצלחנו למחוק את העולם.'
+      if (retryClaim) setClaimError(message)
+      else setWorldActionError(message)
+      return
+    }
+    setConfirmDeleteWorld(null)
+    setPopupWorld(null)
+    const worlds = await refreshMyWorlds()
+    if (retryClaim && pendingClaimCode && worlds.length < 3) {
+      setLimitWorlds(null)
+      await submitClaimCode(pendingClaimCode)
+    } else if (retryClaim) {
+      setLimitWorlds(worlds)
+    }
+  }
+
   const confirmSafety = async () => {
     markVr360SafetySeen()
     await lockVrLandscape()
+    if (pendingWorld) {
+      const world = pendingWorld
+      setPendingWorld(null)
+      setShowSafety(false)
+      await openWorldView(world)
+      return
+    }
     if (pendingTour) startTourPlayback(pendingTour)
     else setShowSafety(false)
   }
@@ -202,6 +380,57 @@ export default function StudentVr() {
     unlockVrOrientation()
     setActiveTour(null)
   }
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const result = await listStudentWorlds()
+      if (cancelled) return
+      if (!result?.ok) {
+        setMyWorlds([])
+        setWorldsError(result?.message || 'לא הצלחנו לטעון את העולמות.')
+        setWorldsLoading(false)
+        return
+      }
+      setMyWorlds(Array.isArray(result.worlds) ? result.worlds.slice(0, 3) : [])
+      setWorldsError('')
+      setWorldsLoading(false)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    const code = normalizeClaimCode(searchParams.get('claim') || '')
+    if (!isClaimCode(code) || claimedFromUrl.current === code) return undefined
+    claimedFromUrl.current = code
+    ;(async () => {
+      setClaimCodeInput(code)
+      const result = await claimStudentWorld(code)
+      if (result?.ok) {
+        setShowClaimPopup(false)
+        setLimitWorlds(null)
+        setPendingClaimCode('')
+        setClaimError('')
+        setClaimCodeInput('')
+        const listed = await listStudentWorlds()
+        if (listed?.ok) setMyWorlds(Array.isArray(listed.worlds) ? listed.worlds.slice(0, 3) : [])
+      } else if (result?.error === 'limit') {
+        setPendingClaimCode(code)
+        setLimitWorlds(Array.isArray(result.worlds) ? result.worlds : [])
+        setShowClaimPopup(false)
+        setClaimError('')
+      } else {
+        setShowClaimPopup(true)
+        setClaimError(result?.message || 'הקוד שגוי או שפג תוקפו.')
+      }
+      const next = new URLSearchParams(searchParams)
+      next.delete('claim')
+      setSearchParams(next, { replace: true })
+    })()
+    return undefined
+  }, [searchParams, setSearchParams])
 
   return (
     <div className="vr-main-container">
@@ -483,6 +712,101 @@ export default function StudentVr() {
           cursor: pointer;
           text-align: inherit;
         }
+        .my-worlds-empty,
+        .my-worlds-status {
+          direction: rtl;
+          border-radius: 20px;
+          background: rgba(12, 6, 32, 0.42);
+          border: 1px solid rgba(244, 114, 182, 0.38);
+          padding: 16px 14px;
+          color: #f5f0ff;
+          font-family: 'Exo 2', sans-serif;
+          text-align: center;
+        }
+        .my-worlds-empty p,
+        .my-worlds-status p {
+          margin: 0;
+          font-size: 15px;
+          line-height: 1.55;
+        }
+        .my-worlds-actions {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .my-worlds-add {
+          width: 100%;
+          min-height: 48px;
+          border-radius: 14px;
+          border: 1px solid rgba(56, 189, 248, 0.45);
+          background: rgba(8, 20, 40, 0.72);
+          color: #e0f2fe;
+          font-family: 'Exo 2', sans-serif;
+          font-size: 16px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .my-world-thumb-fallback {
+          width: 100%;
+          height: 100%;
+          background:
+            radial-gradient(circle at 30% 20%, rgba(236, 72, 153, 0.45), transparent 42%),
+            radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.35), transparent 46%),
+            #12061f;
+        }
+        .vr-popup-field {
+          width: 100%;
+          min-height: 46px;
+          margin: 12px 0 10px;
+          border-radius: 12px;
+          border: 1px solid rgba(244, 114, 182, 0.35);
+          background: rgba(255,255,255,0.06);
+          color: #fff;
+          font-family: 'Exo 2', sans-serif;
+          font-size: 16px;
+          padding: 0 12px;
+          direction: rtl;
+        }
+        .vr-popup-error {
+          margin: 0 0 10px;
+          color: #fda4af;
+          font-size: 14px;
+          font-weight: 700;
+        }
+        .vr-popup-danger {
+          width: 100%;
+          min-height: 48px;
+          margin-top: 10px;
+          border-radius: 14px;
+          border: 1px solid rgba(251, 113, 133, 0.55);
+          background: rgba(127, 29, 29, 0.45);
+          color: #fff;
+          font-family: 'Exo 2', sans-serif;
+          font-size: 16px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .limit-world-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 8px;
+        }
+        .limit-world-row span {
+          font-weight: 800;
+        }
+        .limit-world-row button {
+          min-height: 40px;
+          border-radius: 12px;
+          border: 1px solid rgba(251, 113, 133, 0.55);
+          background: rgba(127, 29, 29, 0.45);
+          color: #fff;
+          font-family: 'Exo 2', sans-serif;
+          font-weight: 800;
+          padding: 0 12px;
+          cursor: pointer;
+        }
         .vr-credits {
           direction: rtl;
           color: rgba(245, 240, 255, 0.72);
@@ -740,6 +1064,58 @@ export default function StudentVr() {
               ))}
             </div>
 
+            <h2 className="vr-section-title">העולמות שלי</h2>
+            {worldsLoading ? (
+              <div className="my-worlds-status">
+                <p>טוען את העולמות שלכם…</p>
+              </div>
+            ) : worldsError ? (
+              <div className="my-worlds-status">
+                <p>{worldsError}</p>
+              </div>
+            ) : myWorlds.length === 0 ? (
+              <div className="my-worlds-empty">
+                <p>עדיין אין לכם עולמות שמורים. במחשב בונים עולם, שולחים אותו למשקפת, ואז מזינים כאן את הקוד או סורקים את ה־QR.</p>
+              </div>
+            ) : (
+              <div className="vr-grid">
+                {myWorlds.map((world) => (
+                  <div key={world.id} className="item-card">
+                    <button
+                      type="button"
+                      className="item-card-btn"
+                      onClick={() => openMyWorldPopup(world)}
+                    >
+                      <div className="item-img">
+                        {world.thumbnail ? (
+                          <img src={world.thumbnail} alt={world.title} />
+                        ) : (
+                          <div className="my-world-thumb-fallback" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="item-info">
+                        <div className="item-name">{world.title}</div>
+                        <div className="item-tag item-tag-360">360° ↻ זזים עם הראש</div>
+                        <span className="enter-btn">לפרטים</span>
+                      </div>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="my-worlds-actions">
+              <button
+                type="button"
+                className="my-worlds-add"
+                onClick={() => {
+                  setShowClaimPopup(true)
+                  setClaimError('')
+                }}
+              >
+                הוסף עולם בקוד
+              </button>
+            </div>
+
             <h2 className="vr-section-title">סיורי 360° לימודיים</h2>
             <div className="vr-grid">
               {VR360_TOURS.map((tour) => (
@@ -800,6 +1176,149 @@ export default function StudentVr() {
           {showVrHint && (
             <div className="vr-player-hint">סובבו לרוחב והכניסו את הטלפון למשקפת</div>
           )}
+        </div>
+      )}
+
+      {popupWorld && (
+        <div className="vr-popup-backdrop" onClick={closeMyWorldPopup}>
+          <div
+            className="vr-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vr-my-world-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="vr-my-world-title">{popupWorld.title}</h2>
+            <p>זה העולם שבנית!</p>
+            {worldActionError && <p className="vr-popup-error">{worldActionError}</p>}
+            <button
+              type="button"
+              className="vr-popup-enter"
+              onClick={enterWorldHeadset}
+              disabled={enteringWorld}
+            >
+              כניסה למשקפת
+            </button>
+            <input
+              className="vr-popup-field"
+              value={renameValue}
+              onChange={(event) => setRenameValue(event.target.value)}
+              maxLength={40}
+              aria-label="שם העולם"
+            />
+            <button type="button" className="vr-popup-close" onClick={saveWorldRename}>
+              שמירת שם
+            </button>
+            {confirmDeleteWorld?.id === popupWorld.id ? (
+              <>
+                <p>למחוק את העולם הזה? אי אפשר לשחזר אותו.</p>
+                <button
+                  type="button"
+                  className="vr-popup-danger"
+                  onClick={() => deleteWorldNow(popupWorld)}
+                >
+                  כן, למחוק
+                </button>
+                <button
+                  type="button"
+                  className="vr-popup-close"
+                  onClick={() => setConfirmDeleteWorld(null)}
+                >
+                  ביטול
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="vr-popup-danger"
+                onClick={() => setConfirmDeleteWorld(popupWorld)}
+              >
+                מחיקה
+              </button>
+            )}
+            <button type="button" className="vr-popup-close" onClick={closeMyWorldPopup}>
+              סגירה
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showClaimPopup && (
+        <div className="vr-popup-backdrop" onClick={() => !claimBusy && setShowClaimPopup(false)}>
+          <div
+            className="vr-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vr-claim-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="vr-claim-title">הוסף עולם בקוד</h2>
+            <p>רשמו את הקוד בן 6 התווים שקיבלתם במחשב.</p>
+            <input
+              className="vr-popup-field"
+              value={claimCodeInput}
+              onChange={(event) => setClaimCodeInput(normalizeClaimCode(event.target.value))}
+              maxLength={6}
+              autoCapitalize="characters"
+              aria-label="קוד העולם"
+            />
+            {claimError && <p className="vr-popup-error">{claimError}</p>}
+            <button
+              type="button"
+              className="vr-popup-enter"
+              onClick={() => submitClaimCode(claimCodeInput)}
+              disabled={claimBusy}
+            >
+              הוספה
+            </button>
+            <button
+              type="button"
+              className="vr-popup-close"
+              onClick={() => setShowClaimPopup(false)}
+              disabled={claimBusy}
+            >
+              סגירה
+            </button>
+          </div>
+        </div>
+      )}
+
+      {limitWorlds && (
+        <div className="vr-popup-backdrop" onClick={() => setLimitWorlds(null)}>
+          <div
+            className="vr-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vr-limit-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="vr-limit-title">יש לך 3 עולמות שמורים</h2>
+            <p>בחרו עולם למחיקה, ואז נוסיף את העולם החדש.</p>
+            {claimError && <p className="vr-popup-error">{claimError}</p>}
+            {limitWorlds.map((world) => (
+              <div key={world.id} className="limit-world-row">
+                <span>{world.title}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirmDeleteWorld?.id === world.id) {
+                      deleteWorldNow(world, { retryClaim: true })
+                    } else {
+                      setConfirmDeleteWorld(world)
+                    }
+                  }}
+                >
+                  {confirmDeleteWorld?.id === world.id ? 'כן, למחוק' : 'מחיקה'}
+                </button>
+              </div>
+            ))}
+            {confirmDeleteWorld && limitWorlds.some((world) => world.id === confirmDeleteWorld.id) && (
+              <p>למחוק את העולם הזה? אי אפשר לשחזר אותו.</p>
+            )}
+            <button type="button" className="vr-popup-close" onClick={() => setLimitWorlds(null)}>
+              סגירה
+            </button>
+          </div>
         </div>
       )}
 

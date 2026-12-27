@@ -8,6 +8,7 @@ import {
   getDevAutoLoginCredentials,
   routeForRole,
 } from '../utils/authStorage';
+import { consumePostLoginPath } from '../utils/studentWorlds';
 import {
   authEmailFromUsername,
   isAuthBootstrapRole,
@@ -65,7 +66,7 @@ export default function Login() {
     markAragonEntryLoader();
     setShowEntryLoader(true);
     const timer = window.setTimeout(() => {
-      navigate(routeForRole(role), { replace: true });
+      navigate(consumePostLoginPath(role) || routeForRole(role), { replace: true });
     }, 750);
     return () => window.clearTimeout(timer);
   }, [authLoading, user, role, navigate]);
@@ -173,7 +174,7 @@ export default function Login() {
         markAragonEntryLoader();
         setShowEntryLoader(true);
         window.setTimeout(() => {
-          navigate(routeForRole(dbUser.role));
+          navigate(consumePostLoginPath(dbUser.role) || routeForRole(dbUser.role));
         }, 850);
         return;
       }
@@ -195,7 +196,7 @@ export default function Login() {
       markAragonEntryLoader();
       setShowEntryLoader(true);
       window.setTimeout(() => {
-        navigate(routeForRole(dbUser.role));
+        navigate(consumePostLoginPath(dbUser.role) || routeForRole(dbUser.role));
       }, 850);
 
     } catch (err) {
