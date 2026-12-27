@@ -10,6 +10,7 @@ const ALLOWED_ORIGINS = new Set([
   'https://www.aragon.co.il',
   'https://aragon.co.il',
   'https://aragon-platform.vercel.app',
+  'https://aragon-vr-git-cursor-headset-vie-40bd62-info-33284744s-projects.vercel.app',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:4173',
