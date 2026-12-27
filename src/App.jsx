@@ -1,6 +1,7 @@
 import { AuthProvider } from './context/AuthContext';
 import PushNotificationsSetup from './components/PushNotificationsSetup';
 import AppUpdateGate from './components/AppUpdateGate';
+import { Capacitor } from '@capacitor/core';
 import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { supabase } from './supabaseClient';
@@ -140,7 +141,7 @@ export default function App() {
   return (
     <AuthProvider>
       <PushNotificationsSetup />
-      <AppUpdateGate />
+      {Capacitor.isNativePlatform() ? <AppUpdateGate /> : null}
       <audio id="hq-cyber-radio" src="https://listen.181fm.com/181-power_128k.mp3" preload="none" />
       <TrialLeadGlobalPopup />
 

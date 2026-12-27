@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   decideUpdateMode,
   fetchAppVersionConfig,
@@ -16,6 +17,8 @@ export default function AppUpdateGate() {
   const [latestVersion, setLatestVersion] = useState('');
 
   useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return undefined;
+
     let cancelled = false;
 
     (async () => {
@@ -43,7 +46,7 @@ export default function AppUpdateGate() {
     };
   }, []);
 
-  if (!mode) return null;
+  if (!Capacitor.isNativePlatform() || !mode) return null;
 
   const isForce = mode === 'force';
 
