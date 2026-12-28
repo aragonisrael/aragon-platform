@@ -26,7 +26,8 @@ function corsHeaders(req: Request) {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   };
-  if (ALLOWED_ORIGINS.has(origin)) {    headers['Access-Control-Allow-Origin'] = origin;
+  if (ALLOWED_ORIGINS.has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
   }
   return headers;
 }
