@@ -82,3 +82,21 @@ export function routeForRole(role) {
   if (role === 'unicorn_student') return '/unicorn/home';
   return '/student';
 }
+
+export function safeStudentNext(raw) {
+  const value = String(raw || '').trim();
+  if (!value.startsWith('/student/')) return null;
+  if (value.startsWith('//') || value.includes('\\') || value.includes('://') || value.includes('..')) {
+    return null;
+  }
+  if (value.includes('?') || value.includes('#')) return null;
+  return value;
+}
+
+export function destinationAfterLogin(role, nextParam, fallbackPath) {
+  if (role === 'student') {
+    const safe = safeStudentNext(nextParam);
+    if (safe) return safe;
+  }
+  return fallbackPath || routeForRole(role);
+}

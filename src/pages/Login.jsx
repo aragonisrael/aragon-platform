@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import aragonLogo from '../assets/aragonlogo.png';
 import { useAuth } from '../context/AuthContext';
 import { Capacitor } from '@capacitor/core';
 import {
+  destinationAfterLogin,
   getDevAutoLoginCredentials,
-  routeForRole,
 } from '../utils/authStorage';
 import { consumePostLoginPath } from '../utils/studentWorlds';
 import {
@@ -18,6 +18,8 @@ import { AragonLoaderOverlay } from '../components/ui/aragon-word-loader';
 
 export default function Login() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextParam = searchParams.get('next');
   const { loginContext, user, role, loading: authLoading } = useAuth();
 
   // ארסנל הסטייטס הדינמי של שער הכניסה
@@ -66,10 +68,10 @@ export default function Login() {
     markAragonEntryLoader();
     setShowEntryLoader(true);
     const timer = window.setTimeout(() => {
-      navigate(consumePostLoginPath(role) || routeForRole(role), { replace: true });
+      navigate(destinationAfterLogin(role, nextParam, consumePostLoginPath(role)), { replace: true });
     }, 750);
     return () => window.clearTimeout(timer);
-  }, [authLoading, user, role, navigate]);
+  }, [authLoading, user, role, navigate, nextParam]);
 
   // 🆙 מנוע כוכבים איטיים, בולטים וזוהרים שעולים כלפי מעלה
   useEffect(() => {
@@ -174,7 +176,7 @@ export default function Login() {
         markAragonEntryLoader();
         setShowEntryLoader(true);
         window.setTimeout(() => {
-          navigate(consumePostLoginPath(dbUser.role) || routeForRole(dbUser.role));
+          navigate(destinationAfterLogin(dbUser.role, nextParam, consumePostLoginPath(dbUser.role)));
         }, 850);
         return;
       }
@@ -196,7 +198,7 @@ export default function Login() {
       markAragonEntryLoader();
       setShowEntryLoader(true);
       window.setTimeout(() => {
-        navigate(consumePostLoginPath(dbUser.role) || routeForRole(dbUser.role));
+        navigate(destinationAfterLogin(dbUser.role, nextParam, consumePostLoginPath(dbUser.role)));
       }, 850);
 
     } catch (err) {

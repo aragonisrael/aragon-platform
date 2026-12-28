@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { savePostLoginPath } from '../utils/studentWorlds';
 import { AragonLoaderOverlay } from './ui/aragon-word-loader';
+import { safeStudentNext } from '../utils/authStorage';
 
 export default function ProtectedRoute({ children, allowedRoles }) {
   const { user, role, loading } = useAuth();
@@ -16,7 +17,8 @@ export default function ProtectedRoute({ children, allowedRoles }) {
   // 1. אם המשתמש בכלל לא מחובר - זרוק אותו למסך הלוגין הראשי
   if (!user) {
     savePostLoginPath(`${location.pathname}${location.search}`);
-    return <Navigate to="/" replace />;
+    const next = safeStudentNext(location.pathname);
+    return <Navigate to={next ? `/?next=${encodeURIComponent(next)}` : '/'} replace />;
   }
 
   // 2. אם המשתמש מחובר, אך התפקיד שלו לא מורשה לגשת לדף הזה (למשל תלמיד שמנסה להיכנס לאדמין)

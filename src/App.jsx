@@ -18,6 +18,7 @@ import StudentUpdates from './pages/student/StudentUpdates';
 import StudentHomeGame from './pages/student/StudentGame'; 
 import LightsGame from './pages/student/LightsGame'; // ודא שהנתיב לתיקייה מדויק
 import StudentVr from './pages/student/StudentVr';
+import StudentDownloads from './pages/student/StudentDownloads';
 
 // עמודי עולם המדריך 👨‍🏫
 import InstructorShell from './pages/instructor/InstructorShell';
@@ -44,6 +45,7 @@ import AdminCampsManagement from './pages/admin/AdminCampsManagement';
 import AdminCampAdmissions from './pages/admin/AdminCampAdmissions';
 import AdminTrialLeads from './pages/admin/AdminTrialLeads';
 import AdminRecruitment from './pages/admin/AdminRecruitment';
+import AdminDownloads from './pages/admin/AdminDownloads';
 import UnicornHome from './pages/unicorn/UnicornHome';
 import UnicornStudentHome from './pages/unicorn/UnicornStudentHome';
 
@@ -157,6 +159,7 @@ export default function App() {
           <Route path="/student/updates" element={<StudentUpdates />} />
           <Route path="/student/vr" element={<StudentVr />} />
         </Route>
+        <Route path="/student/downloads" element={<ProtectedRoute allowedRoles={['student']}><StudentDownloads /></ProtectedRoute>} />
         <Route path="/student/game" element={<ProtectedRoute allowedRoles={['student', 'instructor', 'temp_instructor']}><StudentHomeGame /></ProtectedRoute>} />
         <Route path="/student/games/lights" element={<ProtectedRoute allowedRoles={['student', 'instructor', 'temp_instructor']}><LightsGame /></ProtectedRoute>} />
         
@@ -188,6 +191,7 @@ export default function App() {
         <Route path="/admin/camp-admissions" element={<ProtectedRoute allowedRoles={['admin']}><AdminCampAdmissions /></ProtectedRoute>} />
         <Route path="/admin/trials" element={<ProtectedRoute allowedRoles={['admin']}><AdminTrialLeads /></ProtectedRoute>} />
         <Route path="/admin/recruitment" element={<ProtectedRoute allowedRoles={['admin']}><AdminRecruitment /></ProtectedRoute>} />
+        <Route path="/admin/downloads" element={<ProtectedRoute allowedRoles={['admin']}><AdminDownloads /></ProtectedRoute>} />
 
         {/* 🦄 פסגת יוניקורן — מבחן קבלה */}
         <Route path="/unicorn" element={<ProtectedRoute allowedRoles={['unicorn']}><UnicornHome /></ProtectedRoute>} />
