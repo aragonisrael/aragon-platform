@@ -41,6 +41,7 @@ export const AUTH_BOOTSTRAP_ROLES = new Set([
   'temp_instructor',
   'student',
   'unicorn',
+  'unicorn_student',
 ]);
 
 export function isAuthBootstrapRole(role) {
