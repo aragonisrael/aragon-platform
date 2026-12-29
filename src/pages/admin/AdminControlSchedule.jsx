@@ -309,7 +309,6 @@ export default function AdminControlSchedule() {
         .from('users')
         .insert([{
           username: u,
-          password: '12345678',
           role: 'instructor',
           full_name: newInstructorName.trim(),
           ils_balance: 0,
@@ -320,7 +319,7 @@ export default function AdminControlSchedule() {
       if (error) throw error;
 
       try {
-        if (createdUser?.id) await provisionAuthUser(createdUser.id);
+        if (createdUser?.id) await provisionAuthUser(createdUser.id, '12345678');
       } catch (authErr) {
         console.error(authErr);
         triggerToast('המדריך נוצר, אך סנכרון Auth נכשל', true);
@@ -336,7 +335,7 @@ export default function AdminControlSchedule() {
 
   const handleCopyCredentialsToWhatsapp = () => {
     if (!generatedCreds) return;
-    navigator.clipboard.writeText(`פרטי התחברות אראגון:\nשם משתמש: ${generatedCreds.username}\nסיסמה: 12345678\nטלפון: ${generatedCreds.phone}`);
+    navigator.clipboard.writeText(`פרטי התחברות אראגון:\nשם משתמש: ${generatedCreds.username}\nטלפון: ${generatedCreds.phone}\nלסיסמה פנו למשרד.`);
     triggerToast('הפרטים הועתקו ללוח בהצלחה ✓');
   };
 
@@ -352,7 +351,6 @@ export default function AdminControlSchedule() {
         const targetGroup = groups.find(g => g.id === Number(studentTargetGroupId));
         return {
           username: `${baseUser}.${Math.floor(100 + Math.random() * 899)}`,
-          password: '12345678',
           role: 'student',
           full_name: cleaned,
           group_id: studentTargetGroupId,
@@ -368,7 +366,7 @@ export default function AdminControlSchedule() {
       if (error) throw error;
 
       try {
-        await provisionAuthUsers((createdStudents || []).map((u) => u.id));
+        await provisionAuthUsers((createdStudents || []).map((u) => u.id), '12345678');
       } catch (authErr) {
         console.error(authErr);
         triggerToast('התלמידים נוספו, אך סנכרון Auth חלקי נכשל', true);
@@ -926,7 +924,7 @@ export default function AdminControlSchedule() {
             <div className="mhead"><div className="mtitle" style={{ color: '#a060e0' }}><i className="ti ti-user-plus"></i>צור חשבון מדריך חדש ברשת</div><button className="mclose" type="button" onClick={() => setActiveModal(null)}><i className="ti ti-x"></i></button></div>
             <div className="mbody">
               <div style={{ display: 'flex', gap: '8px' }}><div className="mfield" style={{ flex: 2 }}><label>שם המדריך המלא</label><input className="minput" type="text" value={newInstructorName} onChange={(e) => setNewInstructorName(e.target.value)} /></div><div className="mfield" style={{ flex: 1 }}><label>טלפון</label><input className="minput" type="text" value={newInstructorPhone} onChange={(e) => setNewInstructorPhone(e.target.value)} /></div></div>
-              {generatedCreds && <div className="creds-box"><div className="creds-row"><span className="creds-label">שם משתמש:</span><span className="creds-val">{generatedCreds.username}</span></div><div className="creds-row"><span className="creds-label">סיסמה:</span><span className="creds-val">12345678</span></div><button className="copy-btn" type="button" onClick={handleCopyCredentialsToWhatsapp}><i className="ti ti-brand-whatsapp"></i> העתק פרטי גישה</button></div>}
+              {generatedCreds && <div className="creds-box"><div className="creds-row"><span className="creds-label">שם משתמש:</span><span className="creds-val">{generatedCreds.username}</span></div><button className="copy-btn" type="button" onClick={handleCopyCredentialsToWhatsapp}><i className="ti ti-brand-whatsapp"></i> העתק פרטי גישה</button></div>}
               {!generatedCreds && <div className="mrow"><button className="msave" style={{ background: 'linear-gradient(135deg,#120820,#1a0d2e)', color: '#a060e0' }} type="button" onClick={handleGenerateInstructor}>⚡ הפק חשבון אוטומטי</button><button className="mcancel" type="button" onClick={() => setActiveModal(null)}>ביטול</button></div>}
             </div>
           </div>

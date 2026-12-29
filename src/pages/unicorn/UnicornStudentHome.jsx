@@ -10,6 +10,7 @@ import { ApprovalQueue } from '../../components/ui/approval-queue';
 import { GlassWalletCard } from '../../components/ui/glass-wallet-card';
 import unicornLogo from '../../assets/unicorn-logo.png';
 import { loadWorldQuotes } from '../../utils/worldQuotes';
+import { authEmailFromUsername } from '../../utils/authEmail';
 
 const ROLE_LABELS = {
   ceo: 'מנכ״ל',
@@ -667,7 +668,7 @@ export default function UnicornStudentHome() {
 
     const { data: dbUser } = await supabase
       .from('users')
-      .select('id, full_name, username')
+      .select('id, full_name, username, auth_user_id')
       .eq('username', user)
       .maybeSingle();
 
@@ -942,26 +943,45 @@ export default function UnicornStudentHome() {
       return;
     }
     setSavingPass(true);
-    const { error } = await supabase.rpc('change_unicorn_student_password', {
-      p_username: profile?.username,
-      p_old: current,
-      p_new: next,
-    });
-    setSavingPass(false);
-    if (error) {
-      const missing = /change_unicorn_student_password|schema cache|PGRST202/i.test(error.message || '');
-      setPassMsg({
-        warn: true,
-        text: missing
-          ? 'כדי שהשינוי יישמר, מריצים פעם אחת את supabase/unicorn_student_password.sql'
-          : (error.message || 'עדכון הסיסמה נכשל'),
+    try {
+      const { data: authData } = await supabase.auth.getUser();
+      const authUser = authData?.user;
+      if (!authUser || (profile?.auth_user_id && authUser.id !== profile.auth_user_id)) {
+        setPassMsg({ warn: true, text: 'אין חיבור מאובטח פעיל. התחבר מחדש ונסה שוב' });
+        return;
+      }
+
+      const authEmail = authUser.email
+        || authEmailFromUsername(profile?.username, { userId: profile?.id });
+      if (!authEmail) {
+        setPassMsg({ warn: true, text: 'לא ניתן לאמת את החשבון. פנה למנהל המערכת' });
+        return;
+      }
+
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: authEmail,
+        password: current,
       });
-      return;
+      if (verifyError) {
+        setPassMsg({ warn: true, text: 'הסיסמה הנוכחית שגויה' });
+        return;
+      }
+
+      const { error: authUpdateError } = await supabase.auth.updateUser({ password: next });
+      if (authUpdateError) {
+        setPassMsg({ warn: true, text: 'עדכון סיסמת הכניסה נכשל' });
+        return;
+      }
+
+      setCurPass('');
+      setNewPass('');
+      setConfPass('');
+      setPassMsg({ warn: false, text: 'הסיסמה עודכנה' });
+    } catch (err) {
+      setPassMsg({ warn: true, text: err?.message || 'עדכון הסיסמה נכשל' });
+    } finally {
+      setSavingPass(false);
     }
-    setCurPass('');
-    setNewPass('');
-    setConfPass('');
-    setPassMsg({ warn: false, text: 'הסיסמה עודכנה' });
   };
 
   const missingEditSql = (error) => /save_unicorn_company_profile|save_unicorn_meeting_update|delete_unicorn_meeting_update|vision|differentiation|palette|schema cache|PGRST202/i.test(error?.message || '');

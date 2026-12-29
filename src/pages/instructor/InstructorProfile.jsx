@@ -8,6 +8,7 @@ import { INSTRUCTOR_LAYOUT_STYLES } from '../../components/instructor/instructor
 import { useAuth } from '../../context/AuthContext';
 import { getLoggedUser } from '../../utils/authStorage';
 import { getPushPermissionStatus, registerForPushNotifications } from '../../hooks/usePushNotifications';
+import { authEmailFromUsername } from '../../utils/authEmail';
 
 export default function InstructorProfile() {
   const navigate = useNavigate();
@@ -37,7 +38,8 @@ export default function InstructorProfile() {
   const [myGear, setMyGear] = useState({ laptops: 10, tablets: 0, chargers: 10, mice: 10, routers: 1, robots: 0 });
 
   // Password Validation Field States
-  const [storedPassword, setStoredPassword] = useState('12345678');
+  const [instructorUserId, setInstructorUserId] = useState(null);
+  const [instructorAuthUserId, setInstructorAuthUserId] = useState(null);
   const [curPass, setCurPass] = useState('');
   const [newPass, setNewPass] = useState('');
   const [confPass, setConfPass] = useState('');
@@ -113,7 +115,7 @@ export default function InstructorProfile() {
     try {
       const { data: userData } = await supabase
         .from('users')
-        .select('full_name, ils_balance, password')
+        .select('id, full_name, ils_balance, auth_user_id')
         .eq('username', loggedUser)
         .single();
 
@@ -121,7 +123,8 @@ export default function InstructorProfile() {
         const fullName = userData.full_name || 'מדריך אראגון';
         setInstructorName(fullName);
         setIlsBalance(userData.ils_balance || 0);
-        setStoredPassword(userData.password || '12345678');
+        setInstructorUserId(userData.id);
+        setInstructorAuthUserId(userData.auth_user_id || null);
 
         fetchMyFaultsData(fullName);
 
@@ -308,10 +311,6 @@ export default function InstructorProfile() {
       triggerToast('⚠️ יש למלא את כל השדות');
       return;
     }
-    if (current !== storedPassword) {
-      triggerToast('❌ הסיסמה הנוכחית שגויה');
-      return;
-    }
     if (next.length < 8) {
       triggerToast('⚠️ הסיסמה חייבת להכיל לפחות 8 תווים');
       return;
@@ -322,22 +321,40 @@ export default function InstructorProfile() {
     }
 
     try {
-      const { error } = await supabase
-        .from('users')
-        .update({ password: next })
-        .eq('username', loggedUser);
-
-      if (error) {
-        triggerToast('❌ תקלה בעדכון הסיסמה בשרת');
+      const { data: authData } = await supabase.auth.getUser();
+      const authUser = authData?.user;
+      if (!authUser || (instructorAuthUserId && authUser.id !== instructorAuthUserId)) {
+        triggerToast('❌ אין חיבור מאובטח פעיל. התחבר מחדש ונסה שוב');
         return;
       }
 
-      setStoredPassword(next);
+      const authEmail = authUser.email
+        || authEmailFromUsername(loggedUser, { userId: instructorUserId });
+      if (!authEmail) {
+        triggerToast('❌ לא ניתן לאמת את החשבון. פנה למנהל המערכת');
+        return;
+      }
+
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: authEmail,
+        password: current,
+      });
+      if (verifyError) {
+        triggerToast('❌ הסיסמה הנוכחית שגויה');
+        return;
+      }
+
+      const { error: authUpdateError } = await supabase.auth.updateUser({ password: next });
+      if (authUpdateError) {
+        triggerToast('❌ עדכון סיסמת הכניסה נכשל');
+        return;
+      }
+
       setIsPassModalOpen(false);
       setCurPass('');
       setNewPass('');
       setConfPass('');
-      triggerToast('✅ הסיסמה עודכנה בהצלחה בבסיס הנתונים!');
+      triggerToast('✅ הסיסמה עודכנה בהצלחה!');
       
       await fetchProfileData();
     } catch (err) {

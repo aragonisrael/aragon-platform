@@ -2,11 +2,12 @@ import { supabase } from '../supabaseClient';
 
 /**
  * יוצר/מקשר חשבון Auth למשתמש קיים בטבלת users.
- * דורש סשן אדמין או מדריך מחובר.
+ * הסיסמה מגיעה מהבקשה, לא מעמודת users.password.
+ * דורש סשן אדמין, מדריך, או יוניקורן מחובר.
  */
-export async function provisionAuthUser(userId) {
+export async function provisionAuthUser(userId, password) {
   const { data, error } = await supabase.functions.invoke('provision-auth-user', {
-    body: { mode: 'one', userId },
+    body: { mode: 'one', userId, password },
   });
 
   if (error) throw error;
@@ -16,12 +17,12 @@ export async function provisionAuthUser(userId) {
   return data;
 }
 
-export async function provisionAuthUsers(userIds) {
+export async function provisionAuthUsers(userIds, password) {
   const ids = (userIds || []).filter(Boolean);
   if (!ids.length) return { ok: true, summary: { total: 0, created: 0, failed: 0, skipped: 0 } };
 
   const { data, error } = await supabase.functions.invoke('provision-auth-user', {
-    body: { mode: 'provision_many', userIds: ids },
+    body: { mode: 'provision_many', userIds: ids, password },
   });
 
   if (error) {

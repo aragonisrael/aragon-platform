@@ -26,7 +26,7 @@ async function readFunctionError(error, data) {
   return error?.message || 'עדכון הסיסמה נכשל';
 }
 
-/** עדכון סיסמת תלמיד ב-Auth ובטבלת users. רץ רק דרך פונקציית שרת עם service role. */
+/** עדכון סיסמת תלמיד ב-Auth. רץ רק דרך פונקציית שרת עם service role. */
 export async function updateStudentPassword(userId, password) {
   const { data, error } = await supabase.functions.invoke('update-student-password', {
     body: { userId, password },

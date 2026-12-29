@@ -289,17 +289,6 @@ export default function ManagementProfile() {
       const { error: authUpdateError } = await supabase.auth.updateUser({ password: next });
       if (authUpdateError) throw authUpdateError;
 
-      const { data: updatedRows, error: dbError } = await supabase
-        .from('users')
-        .update({ password: next })
-        .eq('username', loggedUser)
-        .select('username');
-      if (dbError) throw dbError;
-      if (!updatedRows?.length) {
-        setPasswordError('הסיסמה עודכנה להתחברות, אך לא נשמרה בפרופיל. רענן ונסה שוב.');
-        return;
-      }
-
       resetPasswordForm();
       showToast('✓ הסיסמה עודכנה');
     } catch (err) {

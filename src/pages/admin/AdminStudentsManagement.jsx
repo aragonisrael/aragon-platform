@@ -94,7 +94,7 @@ export default function AdminStudentsManagement() {
 
   const fetchData = async () => {
     const [{ data: dbStudents, error: studentsError }, { data: dbGroups, error: groupsError }] = await Promise.all([
-      supabase.from('users').select('id, full_name, username, password, group_id, coins, subscription_status').eq('role', 'student'),
+      supabase.from('users').select('id, full_name, username, group_id, coins, subscription_status').eq('role', 'student'),
       supabase.from('groups').select('id, name, city, venue, is_active'),
     ]);
 
@@ -165,10 +165,10 @@ export default function AdminStudentsManagement() {
       return;
     }
 
+    const initialPassword = newStudent.password.trim();
     const { data: createdUser, error } = await supabase.from('users').insert([{
       full_name: newStudent.full_name.trim(),
       username: generatedUsername,
-      password: newStudent.password.trim(),
       role: 'student',
       group_id: nextGroupId,
       coins: 0,
@@ -183,7 +183,7 @@ export default function AdminStudentsManagement() {
     let authLinked = false;
     try {
       if (createdUser?.id) {
-        await provisionAuthUser(createdUser.id);
+        await provisionAuthUser(createdUser.id, initialPassword);
         authLinked = true;
       }
     } catch (authErr) {
@@ -202,31 +202,19 @@ export default function AdminStudentsManagement() {
 
   const handleSaveStudent = async () => {
     if (!editStudent) return;
-    if (!editStudent.full_name?.trim() || !editStudent.password?.trim()) {
-      triggerToast('שם מלא וסיסמה הם שדות חובה', true);
+    if (!editStudent.full_name?.trim()) {
+      triggerToast('שם מלא הוא שדה חובה', true);
       return;
     }
 
     const nextGroupId = editStudent.group_id ? Number(editStudent.group_id) : null;
     const autoSubscription = getSubscriptionByGroup(nextGroupId);
     const nextSubscription = editStudent.subscription_status || autoSubscription;
-    const nextPassword = editStudent.password.trim();
-    const passwordChanged = nextPassword !== String(selectedStudent?.password || '').trim();
-
-    if (passwordChanged) {
-      try {
-        await updateStudentPassword(editStudent.id, nextPassword);
-      } catch (passwordErr) {
-        triggerToast(passwordErr.message || 'עדכון הסיסמה נכשל', true);
-        return;
-      }
-    }
 
     const { error } = await supabase
       .from('users')
       .update({
         full_name: editStudent.full_name.trim(),
-        password: nextPassword,
         group_id: nextGroupId,
         subscription_status: nextSubscription,
       })
@@ -252,7 +240,7 @@ export default function AdminStudentsManagement() {
     }
 
     await fetchData();
-    triggerToast('הסיסמה אופסה ל-12345678');
+    triggerToast('הסיסמה אופסה');
   };
 
   const handleDeleteStudent = async (student) => {
@@ -403,7 +391,6 @@ export default function AdminStudentsManagement() {
                 <tr>
                   <th>שם מלא</th>
                   <th>שם משתמש</th>
-                  <th>סיסמה</th>
                   <th>קבוצה</th>
                   <th>מטבעות</th>
                   <th>מנוי</th>
@@ -423,7 +410,6 @@ export default function AdminStudentsManagement() {
                     <tr key={student.id}>
                       <td>{student.full_name || '—'}</td>
                       <td>{student.username || '—'}</td>
-                      <td className="students-password">{student.password || '—'}</td>
                       <td>{groupLabel}</td>
                       <td className="students-coins">{student.coins ?? 0}</td>
                       <td>
@@ -495,10 +481,6 @@ export default function AdminStudentsManagement() {
               <div className="students-field">
                 <label>שם משתמש</label>
                 <input className="students-input" value={editStudent.username || ''} disabled />
-              </div>
-              <div className="students-field">
-                <label>סיסמה</label>
-                <input className="students-input" value={editStudent.password || ''} onChange={(e) => setEditStudent({ ...editStudent, password: e.target.value })} />
               </div>
             </div>
             <div className="students-field">

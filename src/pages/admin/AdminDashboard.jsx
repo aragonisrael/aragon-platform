@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 // ייבוא צינור התקשורת ל-Supabase
 import { supabase } from '../../supabaseClient';
+import { USERS_SAFE_COLUMNS } from '../../utils/userColumns';
 
 // ייבוא הלוגו הרשמי של אראגון למפקדה המרכזית
 import aragonLogo from '../../assets/aragonlogo.png';
@@ -71,7 +72,7 @@ export default function AdminDashboard() {
       // 1. שליפת קבוצות ומדריכים מהענן
       const [{ data: dbGroups }, { data: dbUsers }, { data: trialLeads }] = await Promise.all([
         supabase.from('groups').select('*'),
-        supabase.from('users').select('*'),
+        supabase.from('users').select(USERS_SAFE_COLUMNS),
         supabase
           .from('trial_leads')
           .select('id,student_full_name,student_grade,parent_name,parent_phone,group_id,status,attended_trial,trial_date,created_at,created_by,source_channel')

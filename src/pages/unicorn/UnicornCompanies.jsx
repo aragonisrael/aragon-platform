@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { generateUniqueHebrewUsername, hebrewUsernameFromFullName } from '../../utils/hebrewUsername';
+import { provisionAuthUser } from '../../utils/provisionAuth';
+import { updateStudentPassword } from '../../utils/studentPassword';
 
 const TEAM_ROLES = [
   { id: 'ceo', label: 'מנכ״ל' },
@@ -239,7 +241,6 @@ export default function UnicornCompanies() {
       .insert([{
         full_name: fullName.trim(),
         username,
-        password: DEFAULT_PASSWORD,
         role: 'unicorn_student',
         coins: 0,
         is_active: true,
@@ -250,6 +251,8 @@ export default function UnicornCompanies() {
     if (userError || !createdUser) {
       throw new Error(userError?.message || 'יצירת התלמיד נכשלה');
     }
+
+    await provisionAuthUser(createdUser.id, DEFAULT_PASSWORD);
 
     const { error: memberError } = await supabase.from('unicorn_team_members').insert([{
       company_id: companyId,
@@ -356,7 +359,6 @@ export default function UnicornCompanies() {
       const fullName = editForm.full_name.trim();
       const username = await generateUniqueHebrewUsername(fullName, editMember.user_id);
       const patch = { full_name: fullName, username };
-      if (editForm.resetPassword) patch.password = DEFAULT_PASSWORD;
       const { data: updatedUser, error: userError } = await supabase
         .from('users')
         .update(patch)
@@ -366,6 +368,9 @@ export default function UnicornCompanies() {
         .maybeSingle();
       if (userError || !updatedUser) {
         throw new Error(userError?.message || 'עדכון התלמיד נכשל');
+      }
+      if (editForm.resetPassword) {
+        await updateStudentPassword(editMember.user_id, DEFAULT_PASSWORD);
       }
       const { data: updatedRole, error: roleError } = await supabase
         .from('unicorn_team_members')
@@ -422,7 +427,6 @@ export default function UnicornCompanies() {
     const text = createdCreds
       .map((cred) => {
         const lines = [`${cred.full_name} (${roleLabel(cred.team_role)})`, `שם משתמש: ${cred.username}`];
-        if (cred.passwordChanged !== false) lines.push(`סיסמה: ${DEFAULT_PASSWORD}`);
         return lines.join('\n');
       })
       .join('\n\n');
@@ -693,7 +697,7 @@ export default function UnicornCompanies() {
                 </select>
               </div>
             </div>
-            <div style={{ marginTop: 16, marginBottom: 8, color: '#8aa0bc', fontSize: 13 }}>תלמידים · סיסמה התחלתית {DEFAULT_PASSWORD}</div>
+            <div style={{ marginTop: 16, marginBottom: 8, color: '#8aa0bc', fontSize: 13 }}>תלמידים</div>
             {form.members.map((member, index) => (
               <div className="um-member" key={index}>
                 <div>
@@ -724,8 +728,7 @@ export default function UnicornCompanies() {
                 {createdCreds.map((cred) => (
                   <div key={cred.username} style={{ marginBottom: 8 }}>
                     <strong>{cred.full_name}</strong> · {roleLabel(cred.team_role)}<br />
-                    שם משתמש: {cred.username}<br />
-                    סיסמה: {DEFAULT_PASSWORD}
+                    שם משתמש: {cred.username}
                   </div>
                 ))}
                 <button type="button" className="um-save" onClick={copyCreds}>העתק פרטי כניסה</button>
@@ -756,11 +759,9 @@ export default function UnicornCompanies() {
                 </select>
               </div>
             </div>
-            <div className="um-hint">סיסמה התחלתית {DEFAULT_PASSWORD}</div>
             {createdCreds.length ? (
               <div className="um-creds">
-                שם משתמש: {createdCreds[0].username}<br />
-                סיסמה: {DEFAULT_PASSWORD}
+                שם משתמש: {createdCreds[0].username}
                 <div style={{ marginTop: 8 }}>
                   <button type="button" className="um-save" onClick={copyCreds}>העתק</button>
                 </div>
@@ -797,12 +798,11 @@ export default function UnicornCompanies() {
             </div>
             <label className="um-hint" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
               <input type="checkbox" checked={editForm.resetPassword} onChange={(e) => setEditForm({ ...editForm, resetPassword: e.target.checked })} />
-              אפס סיסמה ל־{DEFAULT_PASSWORD}
+              אפס סיסמה
             </label>
             {createdCreds.length ? (
               <div className="um-creds">
                 שם משתמש: {createdCreds[0].username}
-                {createdCreds[0].passwordChanged ? <><br />סיסמה: {DEFAULT_PASSWORD}</> : null}
                 <div style={{ marginTop: 8 }}>
                   <button type="button" className="um-save" onClick={copyCreds}>העתק</button>
                 </div>

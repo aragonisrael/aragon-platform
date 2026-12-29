@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { migrateInstructorAuthUsers, provisionAuthUser } from '../../utils/provisionAuth';
+import { USERS_SAFE_COLUMNS } from '../../utils/userColumns';
 
 // ייבוא הלוגו הרשמי של אראגון למפקדה המרכזית
 import aragonLogo from '../../assets/aragonlogo.png';
@@ -54,14 +55,13 @@ export default function AdminInstructors() {
   // מאגר הנתונים הדינמיים מהענן
   const [instructors, setInstructors] = useState([]);
   const [allGroups, setAllGroups] = useState([]);
-  const [visiblePasswords, setVisiblePasswords] = useState({});
 
   // פונקציה מרכזית לסנכרון מלא של המדריכים, הקבוצות והתלמידים מהשרת
   const fetchLiveInstructorsMatrix = async () => {
     try {
       const { data: dbUsers, error: usersErr } = await supabase
         .from('users')
-        .select('*')
+        .select(USERS_SAFE_COLUMNS)
         .in('role', ['instructor', 'temp_instructor']);
         
       if (usersErr) throw usersErr;
@@ -94,7 +94,6 @@ export default function AdminInstructors() {
             name: user.full_name,
             role: user.role, 
             username: user.username,
-            password: user.password,
             phone: user.phone || '—',
             city: user.city || '—',
             hourlyInstruction: user.hourly_rate_instruction || 40,
@@ -166,7 +165,6 @@ export default function AdminInstructors() {
 
       const { data: createdUser, error } = await supabase.from('users').insert([{
         username: generatedUsername,
-        password: '12345678',
         role: 'instructor',
         full_name: cleanName,
         phone: formPhone.trim() || null,
@@ -178,7 +176,7 @@ export default function AdminInstructors() {
       if (error) throw error;
 
       try {
-        if (createdUser?.id) await provisionAuthUser(createdUser.id);
+        if (createdUser?.id) await provisionAuthUser(createdUser.id, '12345678');
       } catch (authErr) {
         console.error(authErr);
         triggerToast('המדריך נוצר, אך סנכרון Auth נכשל — לחץ "סנכרן Auth למדריכים"', true);
@@ -221,7 +219,6 @@ export default function AdminInstructors() {
 
       const { data: createdUser, error } = await supabase.from('users').insert([{
         username: generatedUsername,
-        password: '12345678',
         role: 'temp_instructor',
         full_name: cleanInstructorName(cleanRawName, true), 
         phone: formPhone.trim() || null,
@@ -236,7 +233,7 @@ export default function AdminInstructors() {
       if (error) throw error;
 
       try {
-        if (createdUser?.id) await provisionAuthUser(createdUser.id);
+        if (createdUser?.id) await provisionAuthUser(createdUser.id, '12345678');
       } catch (authErr) {
         console.error(authErr);
         triggerToast('המדריך נוצר, אך סנכרון Auth נכשל — לחץ "סנכרן Auth למדריכים"', true);
@@ -345,7 +342,7 @@ export default function AdminInstructors() {
 
   // שיתוף מהיר לוואטסאפ עם הפרטים
   const handleShareWhatsApp = (inst) => {
-    const message = `היי ${inst.name.replaceAll(' (זמני)', '')}! 👋\nאלו פרטי ההתחברות שלך למערכת אראגון:\n🔗 קישור: https://aragon-platform.vercel.app\n👤 שם משתמש: ${inst.username}\n🔑 סיסמה: ${inst.password}\n\nבהצלחה! 🤖🚀`;
+    const message = `היי ${inst.name.replaceAll(' (זמני)', '')}! 👋\nאלו פרטי ההתחברות שלך למערכת אראגון:\n🔗 קישור: https://aragon-platform.vercel.app\n👤 שם משתמש: ${inst.username}\n\nלסיסמה פנו למשרד.\n\nבהצלחה! 🤖🚀`;
     const cleanPhone = inst.phone.replace(/[^0-9]/g, '');
     const url = `https://wa.me/${cleanPhone.startsWith('0') ? '972' + cleanPhone.slice(1) : cleanPhone}?text=${encodeURIComponent(message)}`;
     window.open(url, '_blank');
@@ -375,10 +372,6 @@ export default function AdminInstructors() {
     } catch (err) {
       console.error(err);
     }
-  };
-
-  const togglePasswordVisibility = (id) => {
-    setVisiblePasswords(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
   // מערך סינון וחיפוש משולב
@@ -589,7 +582,6 @@ export default function AdminInstructors() {
                   <th>שם המדריך</th>
                   <th>סיווג</th>
                   <th>שם משתמש</th>
-                  <th>סיסמה ברשת</th>
                   <th>טלפון</th>
                   <th>עיר מגורים</th>
                   <th>שכר (הדרכה / כללי)</th>
@@ -613,12 +605,6 @@ export default function AdminInstructors() {
                       </span>
                     </td>
                     <td><span className="creds-font">{inst.username}</span></td>
-                    <td>
-                      <div className="creds-font">
-                        <span>{visiblePasswords[inst.id] ? inst.password : '••••••••'}</span>
-                        <i className={visiblePasswords[inst.id] ? "ti ti-eye-off pass-toggle-icon" : "ti ti-eye pass-toggle-icon"} onClick={() => togglePasswordVisibility(inst.id)}></i>
-                      </div>
-                    </td>
                     <td><span style={{ color: '#cbd5e1' }}>{inst.phone}</span></td>
                     <td><span style={{ color: '#cbd5e1' }}>{inst.city}</span></td>
                     <td style={{ fontFamily: 'Orbitron, monospace', fontSize: '12px' }}>
@@ -654,7 +640,7 @@ export default function AdminInstructors() {
             <div className="modal-title"><i className="ti ti-user-plus"></i> גיוס מדריך בכיר למערכת</div>
             <div className="mfield"><label>שם המדריך המלא</label><input className="minput" type="text" placeholder="לדוגמה: ירון כהן" value={formName} onChange={(e) => setFormName(e.target.value)} /></div>
             <div className="mfield"><label>טלפון ליצירת קשר (לסנכרון וואטסאפ)</label><input className="minput" type="text" placeholder="0500000000" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} /></div>
-            <div style={{ fontSize: '11px', color: '#4a6080', background: '#050a14', padding: '8px', borderRadius: '6px', border: '1px solid #1a2a4a', marginBottom: '14px' }}>💡 המערכת תנפיק לו שם משתמש ייחודי בעברית (שם.משפחה) וסיסמה ראשונית (12345678) אוטומטית עם סיום ההקמה.</div>
+            <div style={{ fontSize: '11px', color: '#4a6080', background: '#050a14', padding: '8px', borderRadius: '6px', border: '1px solid #1a2a4a', marginBottom: '14px' }}>💡 המערכת תנפיק לו שם משתמש ייחודי בעברית (שם.משפחה). לסיסמה פונים למשרד.</div>
             <div className="mrow"><button className="msave" type="button" onClick={handleCreateInstructor}>אשר וסנכרן חשבון</button><button className="mcancel" type="button" onClick={() => setIsAddModalOpen(false)}>ביטול</button></div>
           </div>
         </div>

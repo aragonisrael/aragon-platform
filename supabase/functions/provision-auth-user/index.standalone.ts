@@ -11,7 +11,7 @@ const AUTH_EMAIL_LOCAL_ALIASES = {
   לוגיסטיקה: 'logistics',
 };
 const ASCII_LOCAL_RE = /^[a-zA-Z0-9._+-]+$/;
-const PROVISIONER_ROLES = new Set(['admin', 'instructor', 'temp_instructor']);
+const PROVISIONER_ROLES = new Set(['admin', 'instructor', 'temp_instructor', 'unicorn']);
 const MIGRATE_ROLES = new Set(['admin']);
 
 function jsonResponse(body, status = 200) {
@@ -41,6 +41,12 @@ function authEmailFromUser(user) {
     return `${raw.toLowerCase()}@${AUTH_EMAIL_DOMAIN}`;
   }
   return `uid${user.id}@${AUTH_EMAIL_DOMAIN}`;
+}
+
+function readRequestPassword(body) {
+  const password = String(body?.password || '').trim();
+  if (password.length < 8) return null;
+  return password;
 }
 
 async function requireCaller(req, allowedRoles) {
@@ -78,7 +84,16 @@ async function requireCaller(req, allowedRoles) {
   return { admin, profile };
 }
 
-async function provisionOne(admin, user) {
+function callerMayProvision(callerRole, targetRole) {
+  if (callerRole === 'admin') return true;
+  if (callerRole === 'instructor' || callerRole === 'temp_instructor') {
+    return targetRole === 'student';
+  }
+  if (callerRole === 'unicorn') return targetRole === 'unicorn_student';
+  return false;
+}
+
+async function provisionOne(admin, user, password) {
   if (user.auth_user_id) {
     return { username: user.username, status: 'already_linked', auth_user_id: user.auth_user_id };
   }
@@ -88,7 +103,9 @@ async function provisionOne(admin, user) {
     return { username: user.username, status: 'error', error: 'Cannot build auth email' };
   }
 
-  const password = String(user.password || '').trim() || '12345678';
+  if (!password) {
+    return { username: user.username, status: 'error', error: 'Password required' };
+  }
 
   const { data: created, error: createErr } = await admin.auth.admin.createUser({
     email,
@@ -139,10 +156,10 @@ async function provisionOne(admin, user) {
   return { username: user.username, status: 'created', auth_user_id: authUserId, email };
 }
 
-async function provisionList(admin, users) {
+async function provisionList(admin, users, password) {
   const results = [];
   for (const user of users || []) {
-    results.push(await provisionOne(admin, user));
+    results.push(await provisionOne(admin, user, password));
   }
   const created = results.filter((r) => r.status === 'created' || r.status === 'linked_existing').length;
   const failed = results.filter((r) => r.status === 'error').length;
@@ -171,6 +188,11 @@ Deno.serve(async (req) => {
       const gate = await requireCaller(req, PROVISIONER_ROLES);
       if (gate.error) return gate.error;
       const admin = gate.admin;
+      const callerRole = gate.profile.role;
+      const password = readRequestPassword(body);
+      if (!password) {
+        return jsonResponse({ ok: false, error: 'Password required' }, 400);
+      }
 
       if (mode === 'one') {
         const userId = Number(body?.userId);
@@ -178,15 +200,18 @@ Deno.serve(async (req) => {
 
         const { data: user, error } = await admin
           .from('users')
-          .select('id, username, password, role, auth_user_id')
+          .select('id, username, role, auth_user_id')
           .eq('id', userId)
           .single();
 
         if (error || !user) {
           return jsonResponse({ ok: false, error: error?.message || 'User not found' }, 404);
         }
+        if (!callerMayProvision(callerRole, user.role)) {
+          return jsonResponse({ ok: false, error: 'Forbidden' }, 403);
+        }
 
-        const result = await provisionOne(admin, user);
+        const result = await provisionOne(admin, user, password);
         return jsonResponse({ ok: result.status !== 'error', result });
       }
 
@@ -195,42 +220,23 @@ Deno.serve(async (req) => {
 
       const { data: users, error } = await admin
         .from('users')
-        .select('id, username, password, role, auth_user_id')
+        .select('id, username, role, auth_user_id')
         .in('id', userIds);
 
       if (error) return jsonResponse({ ok: false, error: error.message }, 500);
-      return jsonResponse(await provisionList(admin, users));
+      if ((users || []).some((user) => !callerMayProvision(callerRole, user.role))) {
+        return jsonResponse({ ok: false, error: 'Forbidden' }, 403);
+      }
+      return jsonResponse(await provisionList(admin, users, password));
     }
 
     if (mode === 'migrate_instructors' || mode === 'migrate_students') {
       const gate = await requireCaller(req, MIGRATE_ROLES);
       if (gate.error) return gate.error;
-      const admin = gate.admin;
-
-      const roles = mode === 'migrate_instructors'
-        ? ['instructor', 'temp_instructor']
-        : ['student'];
-
-      // פעימות קטנות כדי לא לחתוך timeout — עד 40 בכל קריאה
-      const limit = Math.min(Number(body?.limit) || 40, 80);
-
-      const { data: users, error } = await admin
-        .from('users')
-        .select('id, username, password, role, auth_user_id')
-        .in('role', roles)
-        .is('auth_user_id', null)
-        .order('id', { ascending: true })
-        .limit(limit);
-
-      if (error) {
-        return jsonResponse({ ok: false, error: error.message }, 500);
-      }
-
-      const payload = await provisionList(admin, users);
       return jsonResponse({
-        ...payload,
-        hasMore: (users || []).length === limit,
-      });
+        ok: false,
+        error: 'Password must be provided in the request',
+      }, 400);
     }
 
     return jsonResponse({ ok: false, error: 'Unknown mode' }, 400);

@@ -120,7 +120,7 @@ export default function InstructorGroups() {
           const [{ data: dbStudents }, { data: pendingReqs, error: pendingErr }, { data: dbTrialLeads }] = await Promise.all([
             supabase
               .from('users')
-              .select('id, username, password, full_name, coins, coin_earn_cap, group_id')
+              .select('id, username, full_name, coins, coin_earn_cap, group_id')
               .eq('role', 'student')
               .in('group_id', groupIds),
             supabase
@@ -154,7 +154,6 @@ export default function InstructorGroups() {
                   hasPendingApproval: pendingStudentIds.has(st.id),
                   initials: initials,
                   username: st.username,
-                  password: st.password || '12345678'
                 });
               }
             });
@@ -248,7 +247,6 @@ export default function InstructorGroups() {
       
       newStudentsPoolForDB.push({
         username: uniqueUsername,
-        password: '12345678',
         role: 'student',
         coins: 0,
         group_id: bulkTargetGroup.id,
@@ -259,7 +257,6 @@ export default function InstructorGroups() {
       localResultsToShow.push({
         name: fullName.trim(),
         username: uniqueUsername,
-        password: '12345678'
       });
     });
 
@@ -275,7 +272,7 @@ export default function InstructorGroups() {
     }
 
     try {
-      await provisionAuthUsers((createdStudents || []).map((u) => u.id));
+      await provisionAuthUsers((createdStudents || []).map((u) => u.id), '12345678');
     } catch (authErr) {
       console.error(authErr);
       triggerToast('התלמידים נוצרו, אך חלק מסנכרון Auth נכשל');
@@ -1001,7 +998,7 @@ export default function InstructorGroups() {
                 <div className="results-scroll-pane">
                   {generatedResults.map((stu, index) => (
                     <div className="result-user-row" key={index}>
-                      <div className="result-user-credentials">u: {stu.username} | p: {stu.password}</div>
+                      <div className="result-user-credentials">u: {stu.username}</div>
                       <div className="result-user-name-he">{stu.name}</div>
                     </div>
                   ))}
@@ -1020,8 +1017,6 @@ export default function InstructorGroups() {
             <div className="modal-student-name">{selectedStudent?.name}</div>
             <div className="student-creds">
               <span className="student-cred"><span className="student-creds-label">משתמש</span><span>{selectedStudent?.username}</span></span>
-              <span className="student-creds-dot" aria-hidden="true">·</span>
-              <span className="student-cred"><span className="student-creds-label">סיסמא</span><span>{selectedStudent?.password || '12345678'}</span></span>
             </div>
             
             <div className="modal-actions-grid">

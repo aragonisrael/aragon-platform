@@ -13,6 +13,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const MISSING_AUTH_MESSAGE = 'לתלמיד אין משתמש כניסה מקושר';
+const RESETTABLE_ROLES = new Set(['student', 'unicorn_student']);
 
 function corsHeaders(req: Request) {
   const origin = req.headers.get('Origin') || '';
@@ -45,10 +46,10 @@ function getAdminClient() {
   return createClient(url, key);
 }
 
-async function requireAdmin(req: Request) {
+async function requireResetCaller(req: Request) {
   const authHeader = req.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) {
-    return { error: json(req, { ok: false, error: 'צריך להתחבר כמנהל' }, 401) };
+    return { error: json(req, { ok: false, error: 'צריך להתחבר כדי לאפס סיסמה' }, 401) };
   }
 
   const url = Deno.env.get('SUPABASE_URL');
@@ -73,11 +74,11 @@ async function requireAdmin(req: Request) {
     .eq('auth_user_id', userData.user.id)
     .maybeSingle();
 
-  if (!profile || profile.role !== 'admin' || profile.is_active === false) {
-    return { error: json(req, { ok: false, error: 'רק מנהל יכול לאפס סיסמת תלמיד' }, 403) };
+  if (!profile || profile.is_active === false || (profile.role !== 'admin' && profile.role !== 'unicorn')) {
+    return { error: json(req, { ok: false, error: 'אין הרשאה לאפס סיסמה' }, 403) };
   }
 
-  return { admin };
+  return { admin, profile };
 }
 
 Deno.serve(async (req) => {
@@ -90,9 +91,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const gate = await requireAdmin(req);
+    const gate = await requireResetCaller(req);
     if ('error' in gate && gate.error) return gate.error;
     const admin = gate.admin!;
+    const caller = gate.profile!;
 
     const body = await req.json().catch(() => ({}));
     const userId = Number(body?.userId);
@@ -114,7 +116,13 @@ Deno.serve(async (req) => {
     if (studentErr || !student) {
       return json(req, { ok: false, error: 'התלמיד לא נמצא' }, 404);
     }
-    if (student.role !== 'student') {
+    if (!RESETTABLE_ROLES.has(student.role)) {
+      return json(req, { ok: false, error: 'אפשר לעדכן סיסמה רק לתלמיד' }, 400);
+    }
+    if (caller.role === 'unicorn' && student.role !== 'unicorn_student') {
+      return json(req, { ok: false, error: 'אין הרשאה לאפס סיסמה' }, 403);
+    }
+    if (caller.role === 'admin' && student.role !== 'student' && student.role !== 'unicorn_student') {
       return json(req, { ok: false, error: 'אפשר לעדכן סיסמה רק לתלמיד' }, 400);
     }
     if (!student.auth_user_id) {
@@ -127,20 +135,6 @@ Deno.serve(async (req) => {
     if (authErr) {
       console.error(authErr);
       return json(req, { ok: false, error: 'עדכון סיסמת הכניסה נכשל' }, 500);
-    }
-
-    const { error: dbErr } = await admin
-      .from('users')
-      .update({ password })
-      .eq('id', student.id)
-      .eq('role', 'student');
-
-    if (dbErr) {
-      console.error(dbErr);
-      return json(req, {
-        ok: false,
-        error: 'הסיסמה עודכנה להתחברות, אך לא נשמרה בפרופיל. נסו שוב.',
-      }, 500);
     }
 
     return json(req, { ok: true });

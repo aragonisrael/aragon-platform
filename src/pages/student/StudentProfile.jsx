@@ -247,17 +247,7 @@ export default function StudentProfile() {
         return;
       }
 
-      const { error } = await supabase
-        .from('users')
-        .update({ password: newPassword })
-        .eq('username', loggedUser);
-
-      if (error) {
-        setFormMsg({ text: '❌ הסיסמה עודכנה להתחברות, אך לא נשמרה בפרופיל. רענן ונסה שוב.', type: 'err' });
-        return;
-      }
-
-      setFormMsg({ text: '✅ הסיסמה עודכנה בהצלחה בבסיס הנתונים!', type: 'ok' });
+      setFormMsg({ text: '✅ הסיסמה עודכנה בהצלחה!', type: 'ok' });
       setTimeout(handleTogglePwd, 1800);
 
     } catch (err) {

@@ -1,0 +1,23 @@
+/** עמודות users בלי password — מקור האמת לסיסמה הוא Auth */
+export const USERS_SAFE_COLUMNS = [
+  'id',
+  'role',
+  'username',
+  'coins',
+  'ils_balance',
+  'group_id',
+  'full_name',
+  'is_active',
+  'phone',
+  'xp',
+  'city',
+  'hourly_rate_instruction',
+  'hourly_rate_general',
+  'department',
+  'avatar_url',
+  'responsibility_coverage_enabled',
+  'responsibility_coverage_department',
+  'coin_earn_cap',
+  'auth_user_id',
+  'subscription_status',
+].join(', ');

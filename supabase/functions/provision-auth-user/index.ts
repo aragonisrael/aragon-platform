@@ -1,21 +1,37 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { getAdminClient, jsonResponse } from '../_shared/push.ts';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
 
 const AUTH_EMAIL_DOMAIN = 'aragon.auth';
-const AUTH_EMAIL_LOCAL_ALIASES: Record<string, string> = {
+const AUTH_EMAIL_LOCAL_ALIASES = {
   לוגיסטיקה: 'logistics',
 };
 const ASCII_LOCAL_RE = /^[a-zA-Z0-9._+-]+$/;
+const PROVISIONER_ROLES = new Set(['admin', 'instructor', 'temp_instructor', 'unicorn']);
+const MIGRATE_ROLES = new Set(['admin']);
 
-type AppUser = {
-  id: number;
-  username: string;
-  password: string | null;
-  role: string;
-  auth_user_id: string | null;
-};
+function jsonResponse(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...corsHeaders,
+      'Content-Type': 'application/json',
+    },
+  });
+}
 
-function authEmailFromUser(user: AppUser): string | null {
+function getAdminClient() {
+  const url = Deno.env.get('SUPABASE_URL');
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) throw new Error('Supabase service role env is missing');
+  return createClient(url, key);
+}
+
+function authEmailFromUser(user) {
   const raw = String(user.username || '').trim();
   if (!raw) return null;
   if (AUTH_EMAIL_LOCAL_ALIASES[raw]) {
@@ -27,7 +43,13 @@ function authEmailFromUser(user: AppUser): string | null {
   return `uid${user.id}@${AUTH_EMAIL_DOMAIN}`;
 }
 
-async function requireAdmin(req: Request) {
+function readRequestPassword(body) {
+  const password = String(body?.password || '').trim();
+  if (password.length < 8) return null;
+  return password;
+}
+
+async function requireCaller(req, allowedRoles) {
   const authHeader = req.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) {
     return { error: jsonResponse({ ok: false, error: 'Missing auth' }, 401) };
@@ -55,14 +77,23 @@ async function requireAdmin(req: Request) {
     .eq('auth_user_id', userData.user.id)
     .maybeSingle();
 
-  if (!profile || profile.role !== 'admin') {
-    return { error: jsonResponse({ ok: false, error: 'Admin only' }, 403) };
+  if (!profile || !allowedRoles.has(profile.role)) {
+    return { error: jsonResponse({ ok: false, error: 'Forbidden' }, 403) };
   }
 
   return { admin, profile };
 }
 
-async function provisionOne(admin: ReturnType<typeof getAdminClient>, user: AppUser) {
+function callerMayProvision(callerRole, targetRole) {
+  if (callerRole === 'admin') return true;
+  if (callerRole === 'instructor' || callerRole === 'temp_instructor') {
+    return targetRole === 'student';
+  }
+  if (callerRole === 'unicorn') return targetRole === 'unicorn_student';
+  return false;
+}
+
+async function provisionOne(admin, user, password) {
   if (user.auth_user_id) {
     return { username: user.username, status: 'already_linked', auth_user_id: user.auth_user_id };
   }
@@ -72,7 +103,9 @@ async function provisionOne(admin: ReturnType<typeof getAdminClient>, user: AppU
     return { username: user.username, status: 'error', error: 'Cannot build auth email' };
   }
 
-  const password = String(user.password || '').trim() || '12345678';
+  if (!password) {
+    return { username: user.username, status: 'error', error: 'Password required' };
+  }
 
   const { data: created, error: createErr } = await admin.auth.admin.createUser({
     email,
@@ -86,7 +119,6 @@ async function provisionOne(admin: ReturnType<typeof getAdminClient>, user: AppU
   });
 
   if (createErr) {
-    // אם כבר קיים ב-Auth — ננסה לקשר לפי אימייל
     const { data: listData, error: listErr } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (listErr) {
       return { username: user.username, status: 'error', error: createErr.message };
@@ -124,63 +156,87 @@ async function provisionOne(admin: ReturnType<typeof getAdminClient>, user: AppU
   return { username: user.username, status: 'created', auth_user_id: authUserId, email };
 }
 
+async function provisionList(admin, users, password) {
+  const results = [];
+  for (const user of users || []) {
+    results.push(await provisionOne(admin, user, password));
+  }
+  const created = results.filter((r) => r.status === 'created' || r.status === 'linked_existing').length;
+  const failed = results.filter((r) => r.status === 'error').length;
+  const skipped = results.filter((r) => r.status === 'already_linked').length;
+  return {
+    ok: failed === 0,
+    summary: { total: results.length, created, failed, skipped },
+    results,
+  };
+}
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
   if (req.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405);
   }
 
   try {
-    const gate = await requireAdmin(req);
-    if ('error' in gate && gate.error) return gate.error;
-    const admin = gate.admin!;
-
     const body = await req.json().catch(() => ({}));
     const mode = body?.mode || 'one';
 
-    if (mode === 'one') {
-      const userId = Number(body?.userId);
-      if (!userId) return jsonResponse({ ok: false, error: 'userId required' }, 400);
-
-      const { data: user, error } = await admin
-        .from('users')
-        .select('id, username, password, role, auth_user_id')
-        .eq('id', userId)
-        .single();
-
-      if (error || !user) {
-        return jsonResponse({ ok: false, error: error?.message || 'User not found' }, 404);
+    if (mode === 'one' || mode === 'provision_many') {
+      const gate = await requireCaller(req, PROVISIONER_ROLES);
+      if (gate.error) return gate.error;
+      const admin = gate.admin;
+      const callerRole = gate.profile.role;
+      const password = readRequestPassword(body);
+      if (!password) {
+        return jsonResponse({ ok: false, error: 'Password required' }, 400);
       }
 
-      const result = await provisionOne(admin, user as AppUser);
-      return jsonResponse({ ok: result.status !== 'error', result });
-    }
+      if (mode === 'one') {
+        const userId = Number(body?.userId);
+        if (!userId) return jsonResponse({ ok: false, error: 'userId required' }, 400);
 
-    if (mode === 'migrate_instructors') {
+        const { data: user, error } = await admin
+          .from('users')
+          .select('id, username, role, auth_user_id')
+          .eq('id', userId)
+          .single();
+
+        if (error || !user) {
+          return jsonResponse({ ok: false, error: error?.message || 'User not found' }, 404);
+        }
+        if (!callerMayProvision(callerRole, user.role)) {
+          return jsonResponse({ ok: false, error: 'Forbidden' }, 403);
+        }
+
+        const result = await provisionOne(admin, user, password);
+        return jsonResponse({ ok: result.status !== 'error', result });
+      }
+
+      const userIds = Array.isArray(body?.userIds) ? body.userIds.map(Number).filter(Boolean) : [];
+      if (!userIds.length) return jsonResponse({ ok: false, error: 'userIds required' }, 400);
+
       const { data: users, error } = await admin
         .from('users')
-        .select('id, username, password, role, auth_user_id')
-        .in('role', ['instructor', 'temp_instructor'])
-        .is('auth_user_id', null)
-        .order('id', { ascending: true });
+        .select('id, username, role, auth_user_id')
+        .in('id', userIds);
 
-      if (error) {
-        return jsonResponse({ ok: false, error: error.message }, 500);
+      if (error) return jsonResponse({ ok: false, error: error.message }, 500);
+      if ((users || []).some((user) => !callerMayProvision(callerRole, user.role))) {
+        return jsonResponse({ ok: false, error: 'Forbidden' }, 403);
       }
+      return jsonResponse(await provisionList(admin, users, password));
+    }
 
-      const results = [];
-      for (const user of users || []) {
-        results.push(await provisionOne(admin, user as AppUser));
-      }
-
-      const created = results.filter((r) => r.status === 'created' || r.status === 'linked_existing').length;
-      const failed = results.filter((r) => r.status === 'error').length;
-      const skipped = results.filter((r) => r.status === 'already_linked').length;
-
+    if (mode === 'migrate_instructors' || mode === 'migrate_students') {
+      const gate = await requireCaller(req, MIGRATE_ROLES);
+      if (gate.error) return gate.error;
       return jsonResponse({
-        ok: failed === 0,
-        summary: { total: results.length, created, failed, skipped },
-        results,
-      });
+        ok: false,
+        error: 'Password must be provided in the request',
+      }, 400);
     }
 
     return jsonResponse({ ok: false, error: 'Unknown mode' }, 400);

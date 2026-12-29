@@ -13,6 +13,7 @@ import {
   authEmailFromUsername,
   isAuthBootstrapRole,
 } from '../utils/authEmail';
+import { USERS_SAFE_COLUMNS } from '../utils/userColumns';
 import { markAragonEntryLoader } from '../utils/aragonLoader';
 import { AragonLoaderOverlay } from '../components/ui/aragon-word-loader';
 
@@ -109,7 +110,7 @@ export default function Login() {
     try {
       const { data: dbUser, error } = await supabase
         .from('users')
-        .select('*')
+        .select(USERS_SAFE_COLUMNS)
         .eq('username', cleanUsername)
         .single();
 
@@ -181,25 +182,9 @@ export default function Login() {
         return;
       }
 
-      // שאר התפקידים (לבינתיים): מסלול ישן מול טבלת users
-      if (dbUser.password !== cleanPassword) {
-        setErrorMsg('❌ הסיסמה שהזנת אינה נכונה');
-        setLoading(false);
-        return;
-      }
-
-      if (rememberMe) {
-        localStorage.setItem('aragon_remember_user', cleanUsername);
-      } else {
-        localStorage.removeItem('aragon_remember_user');
-      }
-
-      loginContext(dbUser.username, dbUser.role, rememberMe);
-      markAragonEntryLoader();
-      setShowEntryLoader(true);
-      window.setTimeout(() => {
-        navigate(destinationAfterLogin(dbUser.role, nextParam, consumePostLoginPath(dbUser.role)));
-      }, 850);
+      setErrorMsg('❌ החשבון עדיין לא חובר להתחברות מאובטחת. פנה למנהל המערכת.');
+      setLoading(false);
+      return;
 
     } catch (err) {
       console.error(err);

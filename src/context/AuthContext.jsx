@@ -31,18 +31,16 @@ async function tryDevWebAutoLogin() {
 
   const { data: dbUser, error } = await supabase
     .from('users')
-    .select('username, role, password')
+    .select('username, role')
     .eq('username', creds.username)
     .single();
 
   if (error || !dbUser) return null;
-  if (dbUser.password !== creds.password) return null;
 
-  // הנהלה/אדמין/לוגיסטיקה בפיתוח חייבים Auth — לא עוקפים את זה
+  // כל התפקידים בפיתוח חייבים Auth — לא עוקפים עם עמודת הסיסמה
   if (isAuthBootstrapRole(dbUser.role)) return null;
 
-  saveAuth(dbUser.username, dbUser.role, { persistent: false });
-  return { username: dbUser.username, role: dbUser.role };
+  return null;
 }
 
 export function AuthProvider({ children }) {

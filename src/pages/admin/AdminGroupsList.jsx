@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { migrateStudentAuthUsers, provisionAuthUser } from '../../utils/provisionAuth';
 import { generateUniqueHebrewUsername } from '../../utils/hebrewUsername';
+import { USERS_SAFE_COLUMNS } from '../../utils/userColumns';
 import { isActiveTrialLead, normalizeIsraeliPhone, registerTrialLead, TRIAL_ACTIVE_STATUSES } from '../../utils/trialLeads';
 
 // ייבוא הלוגו הרשמי של אראגון למפקדה המרכזית
@@ -99,7 +100,7 @@ export default function AdminGroupsList() {
 
       // 2. משיכת משתמשי הרשת (תלמידים ומדריכים) + רשימות ניסיון
       const [{ data: dbUsers }, { data: dbTrialLeads }] = await Promise.all([
-        supabase.from('users').select('*'),
+        supabase.from('users').select(USERS_SAFE_COLUMNS),
         supabase
           .from('trial_leads')
           .select('id, parent_name, parent_phone, student_full_name, student_grade, needs_pickup_from_after_school, group_id, status, attended_trial, attended_marked_at, trial_date')
@@ -121,7 +122,6 @@ export default function AdminGroupsList() {
             studentsMap[s.group_id].push({
               full_name: s.full_name,
               username: s.username,
-              password: s.password
             });
           }
         });
@@ -487,7 +487,6 @@ export default function AdminGroupsList() {
 
       const { data: createdUser, error } = await supabase.from('users').insert([{
         username: generatedUsername, // ➔ "הדס.ואקנין" או "הדס.ואקנין1"
-        password: '12345678',
         role: 'student',
         full_name: newStudentName.trim(),
         group_id: selectedGroupId,
@@ -498,7 +497,7 @@ export default function AdminGroupsList() {
       if (error) throw error;
 
       try {
-        if (createdUser?.id) await provisionAuthUser(createdUser.id);
+        if (createdUser?.id) await provisionAuthUser(createdUser.id, '12345678');
       } catch (authErr) {
         console.error(authErr);
         triggerToast('התלמיד נוצר, אך סנכרון Auth נכשל', true);
@@ -1019,7 +1018,7 @@ export default function AdminGroupsList() {
               {/* טאב 1: ניהול והוספת תלמידים */}
               {modalTab === 1 && (
                 <div>
-                  <label className="flabel" style={{ display: 'block', fontSize: '11px', color: '#4a6080', marginBottom: '6px' }}>רשימת חניכים רשומים ({(groupStudents[selectedGroupId] || []).length}) — לחץ על חניך להצגת פרטי התחברות</label>
+                  <label className="flabel" style={{ display: 'block', fontSize: '11px', color: '#4a6080', marginBottom: '6px' }}>רשימת חניכים רשומים ({(groupStudents[selectedGroupId] || []).length}) — לחץ על חניך להצגת שם המשתמש</label>
                   <div className="student-modal-list">
                     {(groupStudents[selectedGroupId] || []).length > 0 ? (groupStudents[selectedGroupId] || []).map((student, idx) => (
                       <div 
@@ -1307,11 +1306,6 @@ export default function AdminGroupsList() {
               <div style={{ marginBottom: '10px', display: 'flex', gap: '6px' }}>
                 <span style={{ color: '#4a6080', fontWeight: 'bold' }}>משתמש:</span>
                 <span style={{ color: '#00c8ff', fontFamily: 'monospace', fontWeight: '700', letterSpacing: '0.5px' }}>{selectedStudentCreds.username}</span>
-              </div>
-              
-              <div style={{ display: 'flex', gap: '6px' }}>
-                <span style={{ color: '#4a6080', fontWeight: 'bold' }}>סיסמא:</span>
-                <span style={{ color: '#fbbf24', fontFamily: 'monospace', fontWeight: '700', letterSpacing: '0.5px' }}>{selectedStudentCreds.password}</span>
               </div>
               
               <div className="mrow" style={{ marginTop: '24px' }}>
