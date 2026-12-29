@@ -11,6 +11,7 @@ import { StudentTopFade } from '../../components/student/StudentTopFade';
 import { getLoggedUser } from '../../utils/authStorage';
 import { getPushPermissionStatus, registerForPushNotifications } from '../../hooks/usePushNotifications';
 import { useAuth } from '../../context/AuthContext';
+import { authEmailFromUsername } from '../../utils/authEmail';
 
 export default function StudentProfile() {
   const navigate = useNavigate();
@@ -33,7 +34,8 @@ export default function StudentProfile() {
   const loggedUser = getLoggedUser() || '';
 
   // Password state core logic - נמשך דינמית מה-DB
-  const [storedPassword, setStoredPassword] = useState('12345678');
+  const [studentId, setStudentId] = useState(null);
+  const [studentAuthUserId, setStudentAuthUserId] = useState(null);
   const [oldInput, setOldInput] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -87,13 +89,14 @@ export default function StudentProfile() {
         // 1. שליפת פרטי התלמיד
         const { data: userData, error: userErr } = await supabase
           .from('users')
-          .select('full_name, coins, password, group_id')
+          .select('id, full_name, coins, group_id, auth_user_id')
           .eq('username', loggedUser)
           .single();
 
         if (userData && !userErr) {
           setBalance(userData.coins || 0);
-          setStoredPassword(userData.password || '12345678');
+          setStudentId(userData.id || null);
+          setStudentAuthUserId(userData.auth_user_id || null);
           const currentFullName = userData.full_name || loggedUser;
 
           // 2. שליפת פרטי הקבוצה האמיתית מהשרת במידה וקיימת
@@ -198,10 +201,6 @@ export default function StudentProfile() {
       setFormMsg({ text: '⚠️ יש למלא את כל השדות', type: 'err' });
       return;
     }
-    if (oldInput !== storedPassword) {
-      setFormMsg({ text: '❌ הסיסמה הנוכחית שגויה', type: 'err' });
-      return;
-    }
     if (newPassword.length < 8) {
       setFormMsg({ text: '❌ הסיסמה צריכה להיות לפחות 8 תווים', type: 'err' });
       return;
@@ -213,18 +212,51 @@ export default function StudentProfile() {
 
     try {
       setFormMsg({ text: '⚡ מעדכן סיסמה מאובטחת בענן...', type: 'ok' });
-      
+
+      if (!studentAuthUserId) {
+        setFormMsg({ text: '❌ לתלמיד אין משתמש כניסה מקושר', type: 'err' });
+        return;
+      }
+
+      const { data: authData } = await supabase.auth.getUser();
+      const authUser = authData?.user;
+      if (!authUser || authUser.id !== studentAuthUserId) {
+        setFormMsg({ text: '❌ אין חיבור מאובטח פעיל. התחבר מחדש ונסה שוב.', type: 'err' });
+        return;
+      }
+
+      const authEmail = authUser.email
+        || authEmailFromUsername(loggedUser, { userId: studentId });
+      if (!authEmail) {
+        setFormMsg({ text: '❌ לא ניתן לאמת את החשבון. פנה למנהל המערכת.', type: 'err' });
+        return;
+      }
+
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: authEmail,
+        password: oldInput,
+      });
+      if (verifyError) {
+        setFormMsg({ text: '❌ הסיסמה הנוכחית שגויה', type: 'err' });
+        return;
+      }
+
+      const { error: authUpdateError } = await supabase.auth.updateUser({ password: newPassword });
+      if (authUpdateError) {
+        setFormMsg({ text: '❌ עדכון סיסמת הכניסה נכשל', type: 'err' });
+        return;
+      }
+
       const { error } = await supabase
         .from('users')
         .update({ password: newPassword })
         .eq('username', loggedUser);
 
       if (error) {
-        setFormMsg({ text: '❌ שגיאת שרת בעדכון הנתונים', type: 'err' });
+        setFormMsg({ text: '❌ הסיסמה עודכנה להתחברות, אך לא נשמרה בפרופיל. רענן ונסה שוב.', type: 'err' });
         return;
       }
 
-      setStoredPassword(newPassword);
       setFormMsg({ text: '✅ הסיסמה עודכנה בהצלחה בבסיס הנתונים!', type: 'ok' });
       setTimeout(handleTogglePwd, 1800);
 

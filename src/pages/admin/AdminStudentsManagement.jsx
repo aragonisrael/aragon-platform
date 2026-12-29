@@ -4,6 +4,7 @@ import aragonLogo from '../../assets/aragonlogo.png';
 import AdminSidebar, { adminSidebarStyles } from '../../components/admin/AdminSidebar';
 import { generateUniqueHebrewUsername, hebrewUsernameFromFullName } from '../../utils/hebrewUsername';
 import { provisionAuthUser } from '../../utils/provisionAuth';
+import { updateStudentPassword } from '../../utils/studentPassword';
 
 const SUBSCRIPTION_LABELS = {
   active: 'בתוקף',
@@ -209,12 +210,23 @@ export default function AdminStudentsManagement() {
     const nextGroupId = editStudent.group_id ? Number(editStudent.group_id) : null;
     const autoSubscription = getSubscriptionByGroup(nextGroupId);
     const nextSubscription = editStudent.subscription_status || autoSubscription;
+    const nextPassword = editStudent.password.trim();
+    const passwordChanged = nextPassword !== String(selectedStudent?.password || '').trim();
+
+    if (passwordChanged) {
+      try {
+        await updateStudentPassword(editStudent.id, nextPassword);
+      } catch (passwordErr) {
+        triggerToast(passwordErr.message || 'עדכון הסיסמה נכשל', true);
+        return;
+      }
+    }
 
     const { error } = await supabase
       .from('users')
       .update({
         full_name: editStudent.full_name.trim(),
-        password: editStudent.password.trim(),
+        password: nextPassword,
         group_id: nextGroupId,
         subscription_status: nextSubscription,
       })
@@ -232,13 +244,10 @@ export default function AdminStudentsManagement() {
   };
 
   const handleResetPassword = async (studentId) => {
-    const { error } = await supabase
-      .from('users')
-      .update({ password: '12345678' })
-      .eq('id', studentId);
-
-    if (error) {
-      triggerToast('איפוס סיסמה נכשל', true);
+    try {
+      await updateStudentPassword(studentId, '12345678');
+    } catch (passwordErr) {
+      triggerToast(passwordErr.message || 'איפוס סיסמה נכשל', true);
       return;
     }
 
