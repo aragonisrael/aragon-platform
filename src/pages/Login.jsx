@@ -457,7 +457,7 @@ export default function Login() {
         .form-group { margin-bottom: 1.4rem; position: relative; text-align: center; direction: rtl; }
         .form-label { display: block; font-size: 0.8rem; color: #a78bfa; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.5rem; font-weight: 600; text-align: center; }
         
-        .form-input { width: 100%; background: rgba(15, 25, 50, 0.8); border: 1px solid rgba(124,58,237,0.3); border-radius: 12px; padding: 0.85rem 1rem; color: #e2e8f0; font-size: 0.95rem; font-family: 'Orbitron', sans-serif; transition: all 0.2s; outline: none; text-align: center; position: relative; z-index: 5; }
+        .form-input { width: 100%; background: rgba(15, 25, 50, 0.8); border: 1px solid rgba(124,58,237,0.3); border-radius: 12px; padding: 0.85rem 1rem; color: #e2e8f0; font-size: 0.95rem; font-family: 'Orbitron', 'Heebo', sans-serif; letter-spacing: normal; transition: border-color 0.2s, box-shadow 0.2s; outline: none; text-align: center; unicode-bidi: plaintext; position: relative; z-index: 5; }
         .form-input:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,0.15), 0 0 15px rgba(124,58,237,0.1); }
         .form-input::placeholder { color: #334155; font-family: 'Inter', sans-serif; font-size: 0.85rem; }
 
@@ -636,6 +636,7 @@ export default function Login() {
               <input 
                 className="form-input" 
                 type="text" 
+                dir="auto"
                 autoComplete="username"
                 name="username"
                 placeholder="הכנס שם משתמש..." 
@@ -651,6 +652,7 @@ export default function Login() {
                 <input 
                   className="form-input" 
                   type={showPassword ? "text" : "password"} 
+                  dir="auto"
                   autoComplete="current-password"
                   name="password"
                   placeholder="הכנס סיסמה..." 
