@@ -57,6 +57,18 @@ export const UNICORN_LESSONS = [
     title: 'מאחורי הקלעים של המוצר',
     fileName: 'unicorn9.pdf',
   },
+  {
+    id: 'lesson-10',
+    number: 10,
+    title: 'החברה מקבלת בית ופנים',
+    fileName: 'unicorn10.pdf',
+  },
+  {
+    id: 'lesson-11',
+    number: 11,
+    title: 'נכנסים לראש של המשתמש – UI/UX וחוק שלושת הקליקים',
+    fileName: 'unicorn11.pdf',
+  },
 ].map((lesson) => ({
   ...lesson,
   pdfUrl: getUnicornLessonPdfUrl(lesson.fileName, lesson.cacheKey),
